@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-    <title>대학부 토요교제 출석부</title>
+    <title>대학부 교제 출석부</title>
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
@@ -12,7 +12,7 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="stylesheet" href="./css/style.css?v=2.5.1" />
+    <link rel="stylesheet" href="./css/style.css?v=2.6.0" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 </head>
@@ -22,7 +22,7 @@
     <header class="app-header">
         <div class="header-top">
             <div class="brand">
-                <h1>대학부 토요교제 출석부</h1>
+                <h1>대학부 교제 출석부</h1>
                 <span id="headerStatusBadge" class="badge badge-muted">미연결</span>
             </div>
             <div class="header-actions">
@@ -228,10 +228,10 @@
                 </div>
             </div>
 
-            <!-- 서브 패널 2: 개인별 누적 · 연말 시상 집계 (기간 + 정렬만 유지) -->
+            <!-- 서브 패널 2: 개인별 누적 · 연말 시상 집계 -->
             <div id="reportPanelPersonal" class="hidden">
                 <div id="personalBackendWarn" class="card reset-warning-box hidden">
-                    <strong>백엔드 업데이트 필요:</strong> 개인별 누적 집계를 불러오려면 Apps Script의 <code>Code.gs</code>를 v2.5로 교체한 뒤
+                    <strong>백엔드 업데이트 필요:</strong> 개인별 누적 집계를 불러오려면 Apps Script의 <code>Code.gs</code>를 v2.6으로 교체한 뒤
                     <strong>배포 관리 → 새 버전 → 배포</strong>를 진행해 주세요.
                 </div>
 
@@ -436,7 +436,7 @@
     <div id="finalizeModal" class="modal-backdrop hidden">
         <div class="modal-card">
             <div class="section-head">
-                <h2>이번 주 토요교제 마감</h2>
+                <h2>이번 주 대학부 교제 마감</h2>
                 <button id="btnCloseFinalizeModal" class="btn btn-ghost btn-sm" type="button">닫기</button>
             </div>
             <div id="finalizeSummaryText" class="finalize-summary-box"></div>
@@ -601,7 +601,7 @@
     </div>
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./js/app.js?v=2.5.1"></script>
+    <script type="module" src="./js/app.js?v=2.6.0"></script>
 </body>
 
 </html>

@@ -1,7 +1,7 @@
-import { esc, matchesKoreanQuery, sortMembers } from './config.js';
-import { state } from './state.js';
+import { esc, getKoreanWeekday, matchesKoreanQuery, sortMembers } from './config.js?v=2.6.0';
+import { state } from './state.js?v=2.6.0';
 
-// 2027년 체제 기준일: 새 임원진 첫 토요교제(2026-12-26)부터 2027년 1분기(2027-Q1)에 귀속
+// 2027년 체제 기준일: 새 임원진 첫 교제(2026-12-26)부터 2027년 1분기(2027-Q1)에 귀속
 const TERM_2027_START = '2026-12-26';
 
 const charts = {
@@ -213,7 +213,6 @@ const valueLabelPlugin = {
 export function initReportView(handlers) {
     callbacks = handlers || {};
 
-    // 서브 탭 전환
     document.getElementById('reportSubTabBar')?.addEventListener('click', (e) => {
         const btn = e.target.closest('.subtab-btn');
         if (!btn) return;
@@ -221,7 +220,6 @@ export function initReportView(handlers) {
         renderReportView();
     });
 
-    // 주간 보고서 이벤트
     document.getElementById('reportDateSelect')?.addEventListener('change', (e) => {
         if (e.target.value && callbacks.onDateChange) {
             callbacks.onDateChange(e.target.value);
@@ -251,7 +249,6 @@ export function initReportView(handlers) {
 
     document.getElementById('btnDownloadPng')?.addEventListener('click', downloadReportPng);
 
-    // 개인별 누적: 기간 단위(년/분기/월) 전환
     document.getElementById('personalPeriodUnitGroup')?.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
@@ -260,19 +257,16 @@ export function initReportView(handlers) {
         renderPersonalStatsView();
     });
 
-    // 개인별 누적: 세부 기간 선택
     document.getElementById('personalPeriodValueSelect')?.addEventListener('change', (e) => {
         state.personalPeriodValue = e.target.value;
         renderPersonalStatsView();
     });
 
-    // 개인별 누적: 정렬 기준
     document.getElementById('personalSortSelect')?.addEventListener('change', (e) => {
         state.personalSort = e.target.value || 'site_desc';
         renderPersonalStatsView();
     });
 
-    // 개인별 누적: 성별 필터 · 초성 검색 · 비활성 포함
     document.getElementById('personalGenderFilter')?.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
@@ -311,7 +305,7 @@ export function renderReportView(opts = {}) {
 }
 
 /* ============================================================================
- * A. 주간 보고서 · 4종 그래프
+ * A. 주간 보고서 · 4종 그래프 (통일형 문구 + 요일 자동 표기)
  * ========================================================================== */
 
 function renderWeeklyPanel(opts = {}) {
@@ -320,13 +314,16 @@ function renderWeeklyPanel(opts = {}) {
     if (!r) return;
 
     const dateDot = r.session_id.replace(/-/g, '.');
+    const weekday = r.weekday || getKoreanWeekday(r.session_id);
+    const dayPart = weekday ? ` (${weekday})` : '';
     const displayQuarter = isIn2027Regime(r.session_id) ? getTermQuarter(r.session_id) : r.quarter;
+
     const setTxt = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.textContent = val;
     };
 
-    setTxt('reportTitle', `${dateDot} 대학부 토요교제 출석 보고서`);
+    setTxt('reportTitle', `${dateDot}${dayPart} 대학부 교제 출석 보고서`);
     setTxt(
         'reportSubtitle',
         `${displayQuarter} · ${r.session_type}${r.event_note ? ` · ${r.event_note}` : ''} · 활동 총원 ${r.active_total}명`
@@ -361,10 +358,12 @@ function renderDateDropdown() {
 
     const dates = Array.from(dateSet).sort().reverse();
     select.innerHTML = dates.map((d) => {
+        const wd = getKoreanWeekday(d);
+        const dayTag = wd ? ` (${wd})` : '';
         const sum = state.weeklySummaries.find((s) => s.session_id === d);
         const label = sum
-            ? `${d} (${sum.session_type} · 출석 ${sum.site_attended_cnt}명)`
-            : `${d} (미마감)`;
+            ? `${d}${dayTag} (${sum.session_type} · 출석 ${sum.site_attended_cnt}명)`
+            : `${d}${dayTag} (미마감)`;
         return `<option value="${esc(d)}" ${d === state.date ? 'selected' : ''}>${esc(label)}</option>`;
     }).join('');
 }
@@ -521,7 +520,13 @@ function renderTrendChart(opts = {}) {
         list = list.slice(-state.trendRange);
     }
 
-    const labels = list.map((s) => s.session_id.slice(5) + (s.count_in_rate ? '' : `(${s.session_type})`));
+    const labels = list.map((s) => {
+        const wd = getKoreanWeekday(s.session_id);
+        const dayTag = wd ? `(${wd})` : '';
+        const extra = s.count_in_rate ? '' : `·${s.session_type}`;
+        return `${s.session_id.slice(5)}${dayTag}${extra}`;
+    });
+
     const maxVal = Math.max(
         ...list.map((s) => Math.max((s.brother_cnt || 0) + (s.sister_cnt || 0), s.memorization_cnt || 0)),
         1
@@ -684,7 +689,6 @@ function getPeriodOptionsForUnit(unit) {
         return out;
     }
 
-    // unit === 'month' (2027 체제 시작 월인 2026년 12월부터 월별 제공)
     const out = [];
     const ascYears = [...years].sort();
     ascYears.forEach((y) => {

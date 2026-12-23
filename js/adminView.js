@@ -1,6 +1,6 @@
-import { esc, matchesKoreanQuery, sortMembers } from './config.js';
+import { esc, matchesKoreanQuery, sortMembers } from './config.js?v=2.6.0';
 import { apiUpsertMember, apiUpsertReason } from './api.js?v=2.4.2';
-import { state } from './state.js';
+import { state } from './state.js?v=2.6.0';
 
 let callbacks = {};
 
@@ -74,7 +74,7 @@ export function initAdminView(handlers) {
             active: document.getElementById('mfActive')?.checked ?? true
         };
         const ok = await saveMemberPayload(payload);
-        if (오케이) closeMemberModal();
+        if (ok) closeMemberModal();
     });
 
     document.getElementById('btnNewReason')?.addEventListener('click', () => openEditReasonModal(null));
@@ -111,7 +111,7 @@ export function initAdminView(handlers) {
             active: document.getElementById('rfActive')?.checked ?? true
         };
         const ok = await saveReasonPayload(payload);
-        if (오케이) closeEditReasonModal();
+        if (ok) closeEditReasonModal();
     });
 }
 

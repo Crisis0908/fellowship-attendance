@@ -1,4 +1,4 @@
-import { OFFICER_OPTIONS, esc, initTheme, toggleTheme } from './config.js';
+import { OFFICER_OPTIONS, esc, getKoreanWeekday, initTheme, toggleTheme } from './config.js?v=2.6.0';
 import {
     apiBootstrap,
     apiFinalizeSession,
@@ -15,10 +15,10 @@ import {
     setGasUrl,
     setPin
 } from './api.js?v=2.4.2';
-import { applyBootstrapData, getDirtyRecords, markSynced, state } from './state.js';
-import { getLiveRegularStats, initCheckView, renderCheckView } from './checkView.js?v=2.5.0';
-import { initReportView, renderReportView } from './reportView.js?v=2.5.1';
-import { initAdminView, openGuestModal, renderAdminView } from './adminView.js?v=2.5.0';
+import { applyBootstrapData, getDirtyRecords, markSynced, state } from './state.js?v=2.6.0';
+import { getLiveRegularStats, initCheckView, renderCheckView } from './checkView.js?v=2.6.0';
+import { initReportView, renderReportView } from './reportView.js?v=2.6.0';
+import { initAdminView, openGuestModal, renderAdminView } from './adminView.js?v=2.6.0';
 
 let toastTimer = null;
 let isConnected = false;
@@ -66,7 +66,7 @@ function renderAll() {
     renderAdminView();
 }
 
-function ensureV25StateFields(data) {
+function ensureV26StateFields(data) {
     state.apiVersion = data.api_version || '';
     state.allLogsCompact = Array.isArray(data.all_logs_compact) ? data.all_logs_compact : null;
     if (!state.reportSubTab) state.reportSubTab = 'weekly';
@@ -105,7 +105,7 @@ async function loadDateData(targetDate, opts = {}) {
 
     try {
         const restored = applyBootstrapData(data);
-        ensureV25StateFields(data);
+        ensureV26StateFields(data);
         renderAll();
         if (restored > 0) {
             showToast(`미저장 로컬 기록 ${restored}명을 복원했습니다. [변경분 저장]을 눌러주세요.`);
@@ -143,7 +143,7 @@ async function syncAttendance() {
         }
         const fresh = await apiBootstrap(state.date);
         applyBootstrapData(fresh);
-        ensureV25StateFields(fresh);
+        ensureV26StateFields(fresh);
         renderAll();
         showToast(records.length > 0 ? `${records.length}명 출석 기록이 시트에 저장되었습니다.` : '일정 정보가 저장되었습니다.');
     } catch (err) {
@@ -156,11 +156,13 @@ async function syncAttendance() {
 function openFinalizeModal() {
     const stats = getLiveRegularStats();
     const isBreak = state.session.session_type === '휴회';
+    const wd = getKoreanWeekday(state.date);
+    const dayPart = wd ? ` (${wd})` : '';
 
     const summaryEl = document.getElementById('finalizeSummaryText');
     if (summaryEl) {
         summaryEl.innerHTML = `
-      <strong>${esc(state.date)} (${esc(state.session.session_type)})</strong><br />
+      <strong>${esc(state.date)}${esc(dayPart)} · ${esc(state.session.session_type)}</strong><br />
       정시 ${stats.onTime}명 · 지각 ${stats.late}명 · 공결 ${stats.excused}명 · 결석 ${stats.absent}명 · 암송 ${stats.mem}명
     `;
     }
@@ -218,7 +220,7 @@ async function finalizeCurrentSession() {
 
         const fresh = await apiBootstrap(state.date);
         applyBootstrapData(fresh);
-        ensureV25StateFields(fresh);
+        ensureV26StateFields(fresh);
         state.reportSubTab = 'weekly';
         renderAll();
         switchTab('report');
@@ -234,18 +236,20 @@ function openResetModal() {
     const logCount = Object.values(state.logsMap).filter((l) => l && l.attendance_status).length;
     const hasSummary = state.weeklySummaries.some((s) => s.session_id === state.date);
     const dirtyCount = state.dirtyIds.size;
+    const wd = getKoreanWeekday(state.date);
+    const dayPart = wd ? ` (${wd})` : '';
 
     const summaryBox = document.getElementById('resetSummaryBox');
     if (summaryBox) {
         summaryBox.innerHTML = `
-      <strong>대상 날짜: ${esc(state.date)} (${esc(state.session.session_type || '정규')})</strong><br />
+      <strong>대상 날짜: ${esc(state.date)}${esc(dayPart)} · ${esc(state.session.session_type || '정규')}</strong><br />
       현재 기록: 출석 체크 ${logCount}명 · 주간 마감 보고서 ${hasSummary ? '1건' : '없음'}${dirtyCount > 0 ? ` · 미저장 ${dirtyCount}명` : ''}
     `;
     }
 
     const labelEl = document.getElementById('resetConfirmLabel');
     if (labelEl) {
-        labelEl.textContent = `${state.date} 기록만 삭제하는 것을 확인했습니다.`;
+        labelEl.textContent = `${state.date}${dayPart} 기록만 삭제하는 것을 확인했습니다.`;
     }
 
     const chk = document.getElementById('resetConfirmCheckbox');
@@ -273,7 +277,7 @@ async function executeResetSession() {
 
         const fresh = await apiBootstrap(targetDate);
         applyBootstrapData(fresh);
-        ensureV25StateFields(fresh);
+        ensureV26StateFields(fresh);
         renderAll();
         showToast(
             `${targetDate} 초기화 완료 (로그 ${res.deleted_logs}건 · 보고서 ${res.deleted_summaries}건 삭제)`

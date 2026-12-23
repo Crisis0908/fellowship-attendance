@@ -1,7 +1,9 @@
 export const CONFIG = {
-    // 배포한 Apps Script 원본 /exec URL을 여기에 넣어두면 처음 접속하는 임원 폰에도 자동 입력됨
+    // 배포한 Apps Script 원본 /exec URL을 여기에 입력
     DEFAULT_GAS_URL: 'https://script.google.com/macros/s/AKfycbwdtvHgWNXFqaoalhCjLhTNJQrw6Gui4yUyXBHhMpEYLyVlPAJLHaZLh3Umy4WCMvnV/exec',
     DEFAULT_LATE_TIME: '15:30',
+    DEFAULT_LATE_TIME_SAT: '15:30', // 방학 토요일 교제 지각 기준
+    DEFAULT_LATE_TIME_MON: '19:50', // 학기 월요일 교제 지각 기준
     STORAGE_KEYS: {
         GAS_URL: 'fa_gas_url_v2',
         CHECKER_NAME: 'fa_checker_name_v2',
@@ -11,7 +13,6 @@ export const CONFIG = {
     }
 };
 
-// 2027 연합대학선교부 임원 목록 (체크 담당자 드롭박스 기준)
 export const OFFICER_OPTIONS = [
     '연합장 권진호',
     '대학부장 김성진',
@@ -37,20 +38,65 @@ export function nowKstStr() {
     return d.toISOString().replace('T', ' ').slice(0, 19);
 }
 
-export function getNearestSaturdayKst() {
-    const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
-    const y = kst.getUTCFullYear();
-    const m = kst.getUTCMonth();
-    const dayDate = kst.getUTCDate();
-    const dt = new Date(Date.UTC(y, m, dayDate));
-    const day = dt.getUTCDay();
-    const diff = day === 0 ? -1 : (6 - day + 7) % 7;
-    dt.setUTCDate(dt.getUTCDate() + diff);
-    return dt.toISOString().slice(0, 10);
+// 방학 구간(토요일 교제): 1·2·7·8월 및 12월 21일 이후
+export function isVacationDate(y, m, d) {
+    return m === 1 || m === 2 || m === 7 || m === 8 || (m === 12 && d >= 21);
 }
 
+export function getKoreanWeekday(dateStr) {
+    const parts = String(dateStr || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
+    const day = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).getUTCDay();
+    return ['일', '월', '화', '수', '목', '금', '토'][day] || '';
+}
+
+// 선택한 날짜의 요일/시즌에 따라 자동지각 기준 시각 반환 (토=15:30, 월=19:50)
+export function getDefaultLateTimeForDate(dateStr) {
+    const parts = String(dateStr || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) {
+        return CONFIG.DEFAULT_LATE_TIME_SAT;
+    }
+    const day = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2])).getUTCDay();
+    if (day === 6) return CONFIG.DEFAULT_LATE_TIME_SAT;
+    if (day === 1) return CONFIG.DEFAULT_LATE_TIME_MON;
+    return isVacationDate(parts[0], parts[1], parts[2])
+        ? CONFIG.DEFAULT_LATE_TIME_SAT
+        : CONFIG.DEFAULT_LATE_TIME_MON;
+}
+
+// 앱 실행 시 기본 교제 날짜 자동 선택 (방학=토요일, 학기=월요일)
+export function getDefaultFellowshipDateKst() {
+    const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+    const baseUtc = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate());
+    const dayMs = 24 * 60 * 60 * 1000;
+
+    // 어제가 교제 당일(방학 토요일 또는 학기 월요일)이면 어제 날짜 유지
+    const yest = new Date(baseUtc - dayMs);
+    const yDay = yest.getUTCDay();
+    const yVac = isVacationDate(yest.getUTCFullYear(), yest.getUTCMonth() + 1, yest.getUTCDate());
+    if ((yVac && yDay === 6) || (!yVac && yDay === 1)) {
+        return yest.toISOString().slice(0, 10);
+    }
+
+    // 오늘부터 최대 7일 이내 해당 시즌 요일(방학=토, 학기=월) 탐색
+    for (let offset = 0; offset <= 7; offset++) {
+        const cand = new Date(baseUtc + offset * dayMs);
+        const cVac = isVacationDate(cand.getUTCFullYear(), cand.getUTCMonth() + 1, cand.getUTCDate());
+        const targetDay = cVac ? 6 : 1;
+        if (cand.getUTCDay() === targetDay) {
+            return cand.toISOString().slice(0, 10);
+        }
+    }
+    return new Date(baseUtc).toISOString().slice(0, 10);
+}
+
+// 구버전 참조 호환용 별칭
+export const getNearestSaturdayKst = getDefaultFellowshipDateKst;
+
 export function getQuarter(dateStr) {
-    const parts = String(dateStr || '').split('-');
+    const s = String(dateStr || '');
+    if (s >= '2026-12-26' && s <= '2026-12-31') return '2027-Q1';
+    const parts = s.split('-');
     if (parts.length !== 3) return '';
     return `${parts[0]}-Q${Math.ceil(Number(parts[1]) / 3)}`;
 }
@@ -89,7 +135,6 @@ export function matchesKoreanQuery(target, query) {
     return extractChoseong(target).includes(q);
 }
 
-// 학년 문자열에서 정렬 순위 추출 (미기재는 null 반환)
 function parseGradeRank(gradeStr) {
     const s = String(gradeStr || '').trim();
     if (!s || s === '-') return null;
@@ -98,7 +143,6 @@ function parseGradeRank(gradeStr) {
     return match ? Number(match[0]) : null;
 }
 
-// 명단 정렬: grade_desc(기본 4→1) | grade_asc(1→4) | name_asc(가나다)
 export function sortMembers(list, sortMode = 'grade_desc') {
     const copied = [...list];
 
@@ -111,7 +155,6 @@ export function sortMembers(list, sortMode = 'grade_desc') {
         const ra = parseGradeRank(a.grade);
         const rb = parseGradeRank(b.grade);
 
-        // 학년 미기재 인원은 오름차순·내림차순 모두 맨 아래쪽(가나다순)으로 배치
         if (ra === null && rb === null) return a.name.localeCompare(b.name, 'ko');
         if (ra === null) return 1;
         if (rb === null) return -1;

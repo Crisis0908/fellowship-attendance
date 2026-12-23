@@ -1,6 +1,13 @@
-import { esc, isAfterLateTime, matchesKoreanQuery, sortMembers } from './config.js';
+import {
+    esc,
+    getDefaultLateTimeForDate,
+    getKoreanWeekday,
+    isAfterLateTime,
+    matchesKoreanQuery,
+    sortMembers
+} from './config.js?v=2.6.0';
 import { getCheckerName } from './api.js?v=2.4.2';
-import { getActiveReasons, getReasonById, setMemberLog, state } from './state.js';
+import { getActiveReasons, getReasonById, setMemberLog, state } from './state.js?v=2.6.0';
 
 let modalMemberId = null;
 let selectedReasonId = '';
@@ -52,7 +59,7 @@ export function initCheckView(handlers) {
         renderSessionBar();
     });
     lateTimeEl?.addEventListener('change', () => {
-        state.lateTime = lateTimeEl.value || '14:00';
+        state.lateTime = lateTimeEl.value || getDefaultLateTimeForDate(state.date);
         renderSessionBar();
     });
 
@@ -245,14 +252,18 @@ function renderSessionBar() {
     const metaEl = document.getElementById('sessionSummaryMeta');
     if (!metaEl) return;
 
+    const weekday = getKoreanWeekday(state.date);
     const pills = [];
+    if (weekday) {
+        pills.push(`<span class="tag tag-bro">${esc(weekday)}요일</span>`);
+    }
     pills.push(`<span class="tag ${state.session.session_type === '정규' ? 'tag-ok' : 'tag-sub'}">${esc(state.session.session_type || '정규')}</span>`);
     pills.push(`<span class="tag">${state.session.count_in_rate ? '출석률 반영' : '출석률 제외'}</span>`);
     if (state.autoLate) {
         pills.push(`<span class="tag">자동지각 ${esc(state.lateTime)}</span>`);
     }
     if (state.session.event_note) {
-        pills.push(`<span class="tag tag-bro">${esc(state.session.event_note)}</span>`);
+        pills.push(`<span class="tag tag-sub">${esc(state.session.event_note)}</span>`);
     }
     metaEl.innerHTML = pills.join('');
 }

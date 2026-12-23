@@ -1,11 +1,19 @@
-import { CONFIG, getNearestSaturdayKst, getQuarter, nowKstStr } from './config.js';
+import {
+    CONFIG,
+    getDefaultFellowshipDateKst,
+    getDefaultLateTimeForDate,
+    getQuarter,
+    nowKstStr
+} from './config.js?v=2.6.0';
+
+const initialDate = getDefaultFellowshipDateKst();
 
 export const state = {
     apiVersion: '',
-    date: getNearestSaturdayKst(),
+    date: initialDate,
     session: {
-        session_id: getNearestSaturdayKst(),
-        quarter: getQuarter(getNearestSaturdayKst()),
+        session_id: initialDate,
+        quarter: getQuarter(initialDate),
         session_type: '정규',
         count_in_rate: true,
         event_note: '',
@@ -27,12 +35,12 @@ export const state = {
     showInactive: false,
     sessionPanelOpen: false,
     autoLate: true,
-    lateTime: CONFIG.DEFAULT_LATE_TIME,
+    lateTime: getDefaultLateTimeForDate(initialDate),
     trendRange: 8,
     pngForceLight: true,
     reportSubTab: 'weekly',
-    personalPeriodUnit: 'year',   // 'year' | 'quarter' | 'month'
-    personalPeriodValue: '2027',  // 기본: 2027년 체제 전체
+    personalPeriodUnit: 'year',
+    personalPeriodValue: '2027',
     personalGender: '전체',
     personalSort: 'site_desc',
     personalSearch: '',
@@ -80,6 +88,7 @@ export function applyBootstrapData(data) {
     state.apiVersion = data.api_version || '';
     state.date = data.date;
     state.session = data.session;
+    state.lateTime = getDefaultLateTimeForDate(data.date);
     state.members = data.members || [];
     state.reasons = data.reasons || [];
     state.sessions = data.sessions || [];

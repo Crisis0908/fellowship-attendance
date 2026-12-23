@@ -1,5 +1,8 @@
 import { CONFIG } from './config.js';
 
+const LOCAL_PIN_KEY = 'fa_admin_pin_local_v2';
+const REMEMBER_PIN_KEY = 'fa_remember_pin_v2';
+
 export function getGasUrl() {
   return localStorage.getItem(CONFIG.STORAGE_KEYS.GAS_URL) || CONFIG.DEFAULT_GAS_URL || '';
 }
@@ -8,16 +11,37 @@ export function setGasUrl(url) {
   localStorage.setItem(CONFIG.STORAGE_KEYS.GAS_URL, String(url || '').trim());
 }
 
-export function getPin() {
-  return sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_PIN) || '';
+export function getRememberPin() {
+  const saved = localStorage.getItem(REMEMBER_PIN_KEY);
+  return saved === null ? true : saved === 'true';
 }
 
-export function setPin(pin) {
-  sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_PIN, String(pin || '').trim());
+export function getPin() {
+  return (
+    sessionStorage.getItem(CONFIG.STORAGE_KEYS.ADMIN_PIN) ||
+    localStorage.getItem(LOCAL_PIN_KEY) ||
+    ''
+  );
+}
+
+export function setPin(pin, remember = getRememberPin()) {
+  const clean = String(pin || '').trim();
+  if (!clean) {
+    clearPin();
+    return;
+  }
+  sessionStorage.setItem(CONFIG.STORAGE_KEYS.ADMIN_PIN, clean);
+  localStorage.setItem(REMEMBER_PIN_KEY, remember ? 'true' : 'false');
+  if (remember) {
+    localStorage.setItem(LOCAL_PIN_KEY, clean);
+  } else {
+    localStorage.removeItem(LOCAL_PIN_KEY);
+  }
 }
 
 export function clearPin() {
   sessionStorage.removeItem(CONFIG.STORAGE_KEYS.ADMIN_PIN);
+  localStorage.removeItem(LOCAL_PIN_KEY);
 }
 
 export function getCheckerName() {

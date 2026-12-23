@@ -1,5 +1,5 @@
 import { esc, isAfterLateTime, matchesKoreanQuery, sortMembers } from './config.js';
-import { getCheckerName } from './api.js';
+import { getCheckerName } from './api.js?v=2.4.2';
 import { getActiveReasons, getReasonById, setMemberLog, state } from './state.js';
 
 let modalMemberId = null;
@@ -9,18 +9,18 @@ let callbacks = {};
 export function initCheckView(handlers) {
   callbacks = handlers || {};
 
-  document.getElementById('sessionDate').addEventListener('change', (e) => {
+  document.getElementById('sessionDate')?.addEventListener('change', (e) => {
     if (e.target.value && callbacks.onDateChange) {
       callbacks.onDateChange(e.target.value);
     }
   });
 
-  document.getElementById('btnToggleSessionPanel').addEventListener('click', () => {
+  document.getElementById('btnToggleSessionPanel')?.addEventListener('click', () => {
     state.sessionPanelOpen = !state.sessionPanelOpen;
     renderSessionBar();
   });
 
-  document.getElementById('btnResetDate').addEventListener('click', () => {
+  document.getElementById('btnResetDate')?.addEventListener('click', () => {
     if (callbacks.onOpenResetModal) callbacks.onOpenResetModal();
   });
 
@@ -28,35 +28,35 @@ export function initCheckView(handlers) {
   const countInRateEl = document.getElementById('sessionCountInRate');
   const sessionNoteEl = document.getElementById('sessionNote');
 
-  sessionTypeEl.addEventListener('change', () => {
+  sessionTypeEl?.addEventListener('change', () => {
     state.session.session_type = sessionTypeEl.value;
     state.session.count_in_rate = sessionTypeEl.value === '정규';
-    countInRateEl.checked = state.session.count_in_rate;
+    if (countInRateEl) countInRateEl.checked = state.session.count_in_rate;
     renderSessionBar();
   });
 
-  countInRateEl.addEventListener('change', () => {
+  countInRateEl?.addEventListener('change', () => {
     state.session.count_in_rate = countInRateEl.checked;
     renderSessionBar();
   });
 
-  sessionNoteEl.addEventListener('input', () => {
+  sessionNoteEl?.addEventListener('input', () => {
     state.session.event_note = sessionNoteEl.value;
     renderSessionBar();
   });
 
   const autoLateEl = document.getElementById('autoLateToggle');
   const lateTimeEl = document.getElementById('lateTimeInput');
-  autoLateEl.addEventListener('change', () => {
+  autoLateEl?.addEventListener('change', () => {
     state.autoLate = autoLateEl.checked;
     renderSessionBar();
   });
-  lateTimeEl.addEventListener('change', () => {
+  lateTimeEl?.addEventListener('change', () => {
     state.lateTime = lateTimeEl.value || '14:00';
     renderSessionBar();
   });
 
-  document.getElementById('liveStatsStrip').addEventListener('click', (e) => {
+  document.getElementById('liveStatsStrip')?.addEventListener('click', (e) => {
     const pill = e.target.closest('.stat-pill');
     if (!pill) return;
     const target = pill.dataset.statusFilter;
@@ -64,12 +64,12 @@ export function initCheckView(handlers) {
     renderCheckView();
   });
 
-  document.getElementById('btnClearStatusFilter').addEventListener('click', () => {
+  document.getElementById('btnClearStatusFilter')?.addEventListener('click', () => {
     state.filterStatus = '전체';
     renderCheckView();
   });
 
-  document.getElementById('genderFilterGroup').addEventListener('click', (e) => {
+  document.getElementById('genderFilterGroup')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.seg-btn');
     if (!btn) return;
     state.filterGender = btn.dataset.gender;
@@ -79,8 +79,7 @@ export function initCheckView(handlers) {
     renderMemberCards();
   });
 
-  // 명단 정렬 버튼 (학년 4→1 기본 · 학년 1→4 · 가나다)
-  document.getElementById('sortOrderGroup').addEventListener('click', (e) => {
+  document.getElementById('sortOrderGroup')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.seg-btn');
     if (!btn) return;
     state.sortMode = btn.dataset.sort;
@@ -90,21 +89,21 @@ export function initCheckView(handlers) {
     renderMemberCards();
   });
 
-  document.getElementById('memberSearchInput').addEventListener('input', (e) => {
+  document.getElementById('memberSearchInput')?.addEventListener('input', (e) => {
     state.searchQuery = e.target.value;
     renderMemberCards();
   });
 
-  document.getElementById('showInactiveToggle').addEventListener('change', (e) => {
+  document.getElementById('showInactiveToggle')?.addEventListener('change', (e) => {
     state.showInactive = e.target.checked;
     renderMemberCards();
   });
 
-  document.getElementById('btnAddGuest').addEventListener('click', () => {
+  document.getElementById('btnAddGuest')?.addEventListener('click', () => {
     if (callbacks.onOpenGuestModal) callbacks.onOpenGuestModal();
   });
 
-  document.getElementById('memberCardList').addEventListener('click', (e) => {
+  document.getElementById('memberCardList')?.addEventListener('click', (e) => {
     const card = e.target.closest('.member-card');
     if (!card) return;
     const memberId = card.dataset.memberId;
@@ -152,20 +151,20 @@ export function initCheckView(handlers) {
     }
   });
 
-  document.getElementById('btnSaveAttendance').addEventListener('click', () => {
+  document.getElementById('btnSaveAttendance')?.addEventListener('click', () => {
     if (callbacks.onSync) callbacks.onSync();
   });
 
-  document.getElementById('btnFinalizeSession').addEventListener('click', () => {
+  document.getElementById('btnFinalizeSession')?.addEventListener('click', () => {
     if (callbacks.onOpenFinalizeModal) callbacks.onOpenFinalizeModal();
   });
 
-  document.getElementById('btnCloseReasonModal').addEventListener('click', closeReasonModal);
-  document.getElementById('reasonModal').addEventListener('click', (e) => {
+  document.getElementById('btnCloseReasonModal')?.addEventListener('click', closeReasonModal);
+  document.getElementById('reasonModal')?.addEventListener('click', (e) => {
     if (e.target.id === 'reasonModal') closeReasonModal();
   });
 
-  document.getElementById('reasonChipGrid').addEventListener('click', (e) => {
+  document.getElementById('reasonChipGrid')?.addEventListener('click', (e) => {
     const chip = e.target.closest('.reason-chip');
     if (!chip) return;
     selectedReasonId = chip.dataset.reasonId;
@@ -174,7 +173,7 @@ export function initCheckView(handlers) {
     });
   });
 
-  document.getElementById('btnClearReason').addEventListener('click', () => {
+  document.getElementById('btnClearReason')?.addEventListener('click', () => {
     if (!modalMemberId) return;
     setMemberLog(modalMemberId, {
       reason_id: '',
@@ -185,10 +184,10 @@ export function initCheckView(handlers) {
     renderCheckView();
   });
 
-  document.getElementById('btnApplyReason').addEventListener('click', () => {
+  document.getElementById('btnApplyReason')?.addEventListener('click', () => {
     if (!modalMemberId) return;
     const reasonObj = getReasonById(selectedReasonId);
-    const detail = document.getElementById('reasonDetailInput').value.trim();
+    const detail = (document.getElementById('reasonDetailInput')?.value || '').trim();
     const currentStatus = state.logsMap[modalMemberId]?.attendance_status;
 
     let nextStatus = currentStatus;
@@ -221,18 +220,30 @@ export function renderCheckView() {
 }
 
 function renderSessionBar() {
-  document.getElementById('sessionDate').value = state.date;
-  document.getElementById('sessionType').value = state.session.session_type || '정규';
-  document.getElementById('sessionCountInRate').checked = Boolean(state.session.count_in_rate);
-  document.getElementById('sessionNote').value = state.session.event_note || '';
-  document.getElementById('autoLateToggle').checked = state.autoLate;
-  document.getElementById('lateTimeInput').value = state.lateTime;
+  const dateEl = document.getElementById('sessionDate');
+  const typeEl = document.getElementById('sessionType');
+  const rateEl = document.getElementById('sessionCountInRate');
+  const noteEl = document.getElementById('sessionNote');
+  const autoLateEl = document.getElementById('autoLateToggle');
+  const lateTimeEl = document.getElementById('lateTimeInput');
+
+  if (dateEl) dateEl.value = state.date;
+  if (typeEl) typeEl.value = state.session.session_type || '정규';
+  if (rateEl) rateEl.checked = Boolean(state.session.count_in_rate);
+  if (noteEl) noteEl.value = state.session.event_note || '';
+  if (autoLateEl) autoLateEl.checked = state.autoLate;
+  if (lateTimeEl) lateTimeEl.value = state.lateTime;
 
   const drawer = document.getElementById('sessionDetailDrawer');
   const toggleBtn = document.getElementById('btnToggleSessionPanel');
-  drawer.classList.toggle('hidden', !state.sessionPanelOpen);
-  toggleBtn.setAttribute('aria-expanded', String(state.sessionPanelOpen));
-  toggleBtn.textContent = state.sessionPanelOpen ? '일정 설정 ▴' : '일정 설정 ▾';
+  if (drawer) drawer.classList.toggle('hidden', !state.sessionPanelOpen);
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-expanded', String(state.sessionPanelOpen));
+    toggleBtn.textContent = state.sessionPanelOpen ? '일정 설정 ▴' : '일정 설정 ▾';
+  }
+
+  const metaEl = document.getElementById('sessionSummaryMeta');
+  if (!metaEl) return;
 
   const pills = [];
   pills.push(`<span class="tag ${state.session.session_type === '정규' ? 'tag-ok' : 'tag-sub'}">${esc(state.session.session_type || '정규')}</span>`);
@@ -243,7 +254,7 @@ function renderSessionBar() {
   if (state.session.event_note) {
     pills.push(`<span class="tag tag-bro">${esc(state.session.event_note)}</span>`);
   }
-  document.getElementById('sessionSummaryMeta').innerHTML = pills.join('');
+  metaEl.innerHTML = pills.join('');
 }
 
 export function getLiveRegularStats() {
@@ -275,18 +286,24 @@ export function getLiveRegularStats() {
 
 function renderLiveStats() {
   const stats = getLiveRegularStats();
-  document.getElementById('cntOnTime').textContent = stats.onTime;
-  document.getElementById('cntLate').textContent = stats.late;
-  document.getElementById('cntExcused').textContent = stats.excused;
-  document.getElementById('cntAbsent').textContent = stats.absent;
-  document.getElementById('cntMem').textContent = stats.mem;
-  document.getElementById('cntUnmarked').textContent = stats.unmarked;
+  const setTxt = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setTxt('cntOnTime', stats.onTime);
+  setTxt('cntLate', stats.late);
+  setTxt('cntExcused', stats.excused);
+  setTxt('cntAbsent', stats.absent);
+  setTxt('cntMem', stats.mem);
+  setTxt('cntUnmarked', stats.unmarked);
 
-  document.querySelectorAll('#liveStatsStrip .stat-pill').forEach((pill) => {
+  document.querySelectorAll('#liveStatsStrip .stat-pill').forEach((알약) => {
     pill.classList.toggle('active-filter', pill.dataset.statusFilter === state.filterStatus);
   });
 
   const bar = document.getElementById('activeFilterBar');
+  if (!bar) return;
+
   if (state.filterStatus !== '전체') {
     const labelMap = {
       출석: '정시 출석 인원만 보는 중',
@@ -296,7 +313,7 @@ function renderLiveStats() {
       암송: '말씀 암송 완료 인원만 보는 중',
       미체크: '아직 체크하지 않은 인원만 보는 중'
     };
-    document.getElementById('activeFilterLabel').textContent = labelMap[state.filterStatus] || '';
+    setTxt('activeFilterLabel', labelMap[state.filterStatus] || '');
     bar.classList.remove('hidden');
   } else {
     bar.classList.add('hidden');
@@ -346,6 +363,8 @@ function renderCardHtml(m) {
 
 function renderMemberCards() {
   const container = document.getElementById('memberCardList');
+  if (!container) return;
+
   const list = state.members.filter((m) => {
     const log = state.logsMap[m.member_id] || {};
     if (!state.showInactive && (!m.active || m.group_status !== '활동')) {
@@ -400,6 +419,7 @@ function renderMemberCards() {
 
 function renderDirtyBadge() {
   const badge = document.getElementById('dirtyBadge');
+  if (!badge) return;
   const count = state.dirtyIds.size;
   if (count > 0) {
     badge.textContent = `미저장 ${count}명`;
@@ -419,25 +439,29 @@ function openReasonModal(memberId) {
   const log = state.logsMap[memberId] || {};
   selectedReasonId = log.reason_id || '';
 
-  document.getElementById('reasonModalTitle').textContent = `${member ? member.name : ''} 사유·메모 선택`;
-  document.getElementById('reasonDetailInput').value = log.reason_detail || '';
-
+  const titleEl = document.getElementById('reasonModalTitle');
+  const detailEl = document.getElementById('reasonDetailInput');
   const chipGrid = document.getElementById('reasonChipGrid');
-  chipGrid.innerHTML = getActiveReasons().map((r) => `
-    <button
-      type="button"
-      class="reason-chip ${r.excused_default ? 'is-excused' : ''} ${r.reason_id === selectedReasonId ? 'selected' : ''}"
-      data-reason-id="${esc(r.reason_id)}"
-    >
-      <span class="reason-dot" style="background:${esc(r.color_hex)}"></span>
-      <span>${esc(r.label)}${r.excused_default ? ' (공결)' : ''}</span>
-    </button>
-  `).join('');
 
-  document.getElementById('reasonModal').classList.remove('hidden');
+  if (titleEl) titleEl.textContent = `${member ? member.name : ''} 사유·메모 선택`;
+  if (detailEl) detailEl.value = log.reason_detail || '';
+  if (chipGrid) {
+    chipGrid.innerHTML = getActiveReasons().map((r) => `
+      <button
+        type="button"
+        class="reason-chip ${r.excused_default ? 'is-excused' : ''} ${r.reason_id === selectedReasonId ? 'selected' : ''}"
+        data-reason-id="${esc(r.reason_id)}"
+      >
+        <span class="reason-dot" style="background:${esc(r.color_hex)}"></span>
+        <span>${esc(r.label)}${r.excused_default ? ' (공결)' : ''}</span>
+      </button>
+    `).join('');
+  }
+
+  document.getElementById('reasonModal')?.classList.remove('hidden');
 }
 
 function closeReasonModal() {
   modalMemberId = null;
-  document.getElementById('reasonModal').classList.add('hidden');
+  document.getElementById('reasonModal')?.classList.add('hidden');
 }

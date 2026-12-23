@@ -1,5 +1,5 @@
 import { esc, matchesKoreanQuery, sortMembers } from './config.js';
-import { apiUpsertMember, apiUpsertReason } from './api.js';
+import { apiUpsertMember, apiUpsertReason } from './api.js?v=2.4.2';
 import { state } from './state.js';
 
 let callbacks = {};
@@ -7,14 +7,14 @@ let callbacks = {};
 export function initAdminView(handlers) {
   callbacks = handlers || {};
 
-  document.getElementById('adminSubTabBar').addEventListener('click', (e) => {
+  document.getElementById('adminSubTabBar')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.subtab-btn');
     if (!btn) return;
     state.adminSubTab = btn.dataset.subtab;
     renderAdminView();
   });
 
-  document.getElementById('adminMemberFilter').addEventListener('click', (e) => {
+  document.getElementById('adminMemberFilter')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.seg-btn');
     if (!btn) return;
     state.adminFilter = btn.dataset.filter;
@@ -24,8 +24,7 @@ export function initAdminView(handlers) {
     renderAdminMembersTable();
   });
 
-  // 명단 관리 정렬 버튼 (학년 4→1 기본 · 학년 1→4 · 가나다)
-  document.getElementById('adminSortOrderGroup').addEventListener('click', (e) => {
+  document.getElementById('adminSortOrderGroup')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.seg-btn');
     if (!btn) return;
     state.adminSortMode = btn.dataset.sort;
@@ -35,19 +34,19 @@ export function initAdminView(handlers) {
     renderAdminMembersTable();
   });
 
-  document.getElementById('adminMemberSearch').addEventListener('input', (e) => {
+  document.getElementById('adminMemberSearch')?.addEventListener('input', (e) => {
     state.adminSearch = e.target.value;
     renderAdminMembersTable();
   });
 
-  document.getElementById('btnNewMember').addEventListener('click', () => openMemberModal(null, false));
-  document.getElementById('btnCloseMemberModal').addEventListener('click', closeMemberModal);
-  document.getElementById('btnCancelMember').addEventListener('click', closeMemberModal);
-  document.getElementById('memberModal').addEventListener('click', (e) => {
+  document.getElementById('btnNewMember')?.addEventListener('click', () => openMemberModal(null, false));
+  document.getElementById('btnCloseMemberModal')?.addEventListener('click', closeMemberModal);
+  document.getElementById('btnCancelMember')?.addEventListener('click', closeMemberModal);
+  document.getElementById('memberModal')?.addEventListener('click', (e) => {
     if (e.target.id === 'memberModal') closeMemberModal();
   });
 
-  document.getElementById('adminMembersBody').addEventListener('click', async (e) => {
+  document.getElementById('adminMembersBody')?.addEventListener('click', async (e) => {
     const editBtn = e.target.closest('.btn-edit-member');
     if (editBtn) {
       const m = state.members.find((x) => x.member_id === editBtn.dataset.id);
@@ -63,29 +62,29 @@ export function initAdminView(handlers) {
     }
   });
 
-  document.getElementById('memberForm').addEventListener('submit', async (e) => {
+  document.getElementById('memberForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const payload = {
-      member_id: document.getElementById('mfMemberId').value.trim(),
-      name: document.getElementById('mfName').value.trim(),
-      gender: document.getElementById('mfGender').value,
-      grade: document.getElementById('mfGrade').value.trim(),
-      group_status: document.getElementById('mfGroupStatus').value,
-      sort_order: document.getElementById('mfSortOrder').value.trim(),
-      active: document.getElementById('mfActive').checked
+      member_id: (document.getElementById('mfMemberId')?.value || '').trim(),
+      name: (document.getElementById('mfName')?.value || '').trim(),
+      gender: document.getElementById('mfGender')?.value || '형제',
+      grade: (document.getElementById('mfGrade')?.value || '').trim(),
+      group_status: document.getElementById('mfGroupStatus')?.value || '활동',
+      sort_order: (document.getElementById('mfSortOrder')?.value || '').trim(),
+      active: document.getElementById('mfActive')?.checked ?? true
     };
     const ok = await saveMemberPayload(payload);
-    if (ok) closeMemberModal();
+    if (오케이) closeMemberModal();
   });
 
-  document.getElementById('btnNewReason').addEventListener('click', () => openEditReasonModal(null));
-  document.getElementById('btnCloseEditReasonModal').addEventListener('click', closeEditReasonModal);
-  document.getElementById('btnCancelEditReason').addEventListener('click', closeEditReasonModal);
-  document.getElementById('editReasonModal').addEventListener('click', (e) => {
+  document.getElementById('btnNewReason')?.addEventListener('click', () => openEditReasonModal(null));
+  document.getElementById('btnCloseEditReasonModal')?.addEventListener('click', closeEditReasonModal);
+  document.getElementById('btnCancelEditReason')?.addEventListener('click', closeEditReasonModal);
+  document.getElementById('editReasonModal')?.addEventListener('click', (e) => {
     if (e.target.id === 'editReasonModal') closeEditReasonModal();
   });
 
-  document.getElementById('adminReasonsBody').addEventListener('click', async (e) => {
+  document.getElementById('adminReasonsBody')?.addEventListener('click', async (e) => {
     const editBtn = e.target.closest('.btn-edit-reason');
     if (editBtn) {
       const r = state.reasons.find((x) => x.reason_id === editBtn.dataset.id);
@@ -101,18 +100,18 @@ export function initAdminView(handlers) {
     }
   });
 
-  document.getElementById('editReasonForm').addEventListener('submit', async (e) => {
+  document.getElementById('editReasonForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const payload = {
-      reason_id: document.getElementById('rfReasonId').value.trim(),
-      label: document.getElementById('rfLabel').value.trim(),
-      color_hex: document.getElementById('rfColorHex').value,
-      sort_order: document.getElementById('rfSortOrder').value.trim(),
-      excused_default: document.getElementById('rfExcusedDefault').checked,
-      active: document.getElementById('rfActive').checked
+      reason_id: (document.getElementById('rfReasonId')?.value || '').trim(),
+      label: (document.getElementById('rfLabel')?.value || '').trim(),
+      color_hex: document.getElementById('rfColorHex')?.value || '#64748b',
+      sort_order: (document.getElementById('rfSortOrder')?.value || '').trim(),
+      excused_default: document.getElementById('rfExcusedDefault')?.checked ?? false,
+      active: document.getElementById('rfActive')?.checked ?? true
     };
     const ok = await saveReasonPayload(payload);
-    if (ok) closeEditReasonModal();
+    if (오케이) closeEditReasonModal();
   });
 }
 
@@ -121,8 +120,10 @@ export function openGuestModal() {
 }
 
 export function renderAdminView() {
-  document.getElementById('adminMemberCountBadge').textContent = state.members.length;
-  document.getElementById('adminReasonCountBadge').textContent = state.reasons.length;
+  const mBadge = document.getElementById('adminMemberCountBadge');
+  const rBadge = document.getElementById('adminReasonCountBadge');
+  if (mBadge) mBadge.textContent = state.members.length;
+  if (rBadge) rBadge.textContent = state.reasons.length;
 
   document.querySelectorAll('#adminSubTabBar .subtab-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.subtab === state.adminSubTab);
@@ -130,8 +131,8 @@ export function renderAdminView() {
   document.querySelectorAll('#adminSortOrderGroup .seg-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.sort === state.adminSortMode);
   });
-  document.getElementById('adminPanelMembers').classList.toggle('hidden', state.adminSubTab !== 'members');
-  document.getElementById('adminPanelReasons').classList.toggle('hidden', state.adminSubTab !== 'reasons');
+  document.getElementById('adminPanelMembers')?.classList.toggle('hidden', state.adminSubTab !== 'members');
+  document.getElementById('adminPanelReasons')?.classList.toggle('hidden', state.adminSubTab !== 'reasons');
 
   renderAdminMembersTable();
   renderAdminReasonsTable();
@@ -139,6 +140,8 @@ export function renderAdminView() {
 
 function renderAdminMembersTable() {
   const mBody = document.getElementById('adminMembersBody');
+  if (!mBody) return;
+
   const filtered = state.members.filter((m) => {
     if (state.adminFilter === '형제' && m.gender !== '형제') return false;
     if (state.adminFilter === '자매' && m.gender !== '자매') return false;
@@ -152,7 +155,6 @@ function renderAdminMembersTable() {
     return;
   }
 
-  // 전체 필터에서는 형제 → 자매 구분을 유지하면서 각각 선택한 정렬 기준 적용
   const sorted = state.adminFilter === '전체'
     ? [
         ...sortMembers(filtered.filter((m) => m.gender === '형제'), state.adminSortMode),
@@ -181,6 +183,8 @@ function renderAdminMembersTable() {
 
 function renderAdminReasonsTable() {
   const rBody = document.getElementById('adminReasonsBody');
+  if (!rBody) return;
+
   rBody.innerHTML = state.reasons.map((r) => `
     <tr class="${r.active ? '' : 'row-inactive'}">
       <td data-label="ID">${esc(r.reason_id)}</td>
@@ -207,42 +211,59 @@ function renderAdminReasonsTable() {
 }
 
 function openMemberModal(member, isGuestQuick) {
-  document.getElementById('memberModalTitle').textContent = member
-    ? `인원 수정 (${member.member_id})`
-    : (isGuestQuick ? '게스트 즉석 추가' : '신규 인원 추가');
+  const titleEl = document.getElementById('memberModalTitle');
+  if (titleEl) {
+    titleEl.textContent = member
+      ? `인원 수정 (${member.member_id})`
+      : (isGuestQuick ? '게스트 즉석 추가' : '신규 인원 추가');
+  }
 
-  document.getElementById('mfMemberId').value = member ? member.member_id : '';
-  document.getElementById('mfName').value = member ? member.name : '';
-  document.getElementById('mfGender').value = member ? member.gender : '형제';
-  document.getElementById('mfGrade').value = member ? (member.grade || '') : '';
-  document.getElementById('mfGroupStatus').value = member ? member.group_status : (isGuestQuick ? '게스트' : '활동');
-  document.getElementById('mfSortOrder').value = member ? member.sort_order : '';
-  document.getElementById('mfActive').checked = member ? Boolean(member.active) : true;
+  const setVal = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.value = v;
+  };
+  setVal('mfMemberId', member ? member.member_id : '');
+  setVal('mfName', member ? member.name : '');
+  setVal('mfGender', member ? member.gender : '형제');
+  setVal('mfGrade', member ? (member.grade || '') : '');
+  setVal('mfGroupStatus', member ? member.group_status : (isGuestQuick ? '게스트' : '활동'));
+  setVal('mfSortOrder', member ? member.sort_order : '');
 
-  document.getElementById('memberModal').classList.remove('hidden');
+  const activeEl = document.getElementById('mfActive');
+  if (activeEl) activeEl.checked = member ? Boolean(member.active) : true;
+
+  document.getElementById('memberModal')?.classList.remove('hidden');
 }
 
 function closeMemberModal() {
-  document.getElementById('memberModal').classList.add('hidden');
+  document.getElementById('memberModal')?.classList.add('hidden');
 }
 
 function openEditReasonModal(reason) {
-  document.getElementById('editReasonModalTitle').textContent = reason
-    ? `사유 수정 (${reason.reason_id})`
-    : '새 사유 추가';
+  const titleEl = document.getElementById('editReasonModalTitle');
+  if (titleEl) {
+    titleEl.textContent = reason ? `사유 수정 (${reason.reason_id})` : '새 사유 추가';
+  }
 
-  document.getElementById('rfReasonId').value = reason ? reason.reason_id : '';
-  document.getElementById('rfLabel').value = reason ? reason.label : '';
-  document.getElementById('rfColorHex').value = reason ? (reason.color_hex || '#64748b') : '#6366f1';
-  document.getElementById('rfSortOrder').value = reason ? reason.sort_order : '';
-  document.getElementById('rfExcusedDefault').checked = reason ? Boolean(reason.excused_default) : false;
-  document.getElementById('rfActive').checked = reason ? Boolean(reason.active) : true;
+  const setVal = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.value = v;
+  };
+  setVal('rfReasonId', reason ? reason.reason_id : '');
+  setVal('rfLabel', reason ? reason.label : '');
+  setVal('rfColorHex', reason ? (reason.color_hex || '#64748b') : '#6366f1');
+  setVal('rfSortOrder', reason ? reason.sort_order : '');
 
-  document.getElementById('editReasonModal').classList.remove('hidden');
+  const excusedEl = document.getElementById('rfExcusedDefault');
+  const activeEl = document.getElementById('rfActive');
+  if (excusedEl) excusedEl.checked = reason ? Boolean(reason.excused_default) : false;
+  if (activeEl) activeEl.checked = reason ? Boolean(reason.active) : true;
+
+  document.getElementById('editReasonModal')?.classList.remove('hidden');
 }
 
 function closeEditReasonModal() {
-  document.getElementById('editReasonModal').classList.add('hidden');
+  document.getElementById('editReasonModal')?.classList.add('hidden');
 }
 
 async function saveMemberPayload(payload) {

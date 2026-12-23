@@ -297,7 +297,7 @@ function renderLiveStats() {
   setTxt('cntMem', stats.mem);
   setTxt('cntUnmarked', stats.unmarked);
 
-  document.querySelectorAll('#liveStatsStrip .stat-pill').forEach((알약) => {
+  document.querySelectorAll('#liveStatsStrip .stat-pill').forEach((pill) => {
     pill.classList.toggle('active-filter', pill.dataset.statusFilter === state.filterStatus);
   });
 

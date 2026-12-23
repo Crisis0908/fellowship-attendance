@@ -5,164 +5,164 @@ import { state } from './state.js';
 let callbacks = {};
 
 export function initAdminView(handlers) {
-  callbacks = handlers || {};
+    callbacks = handlers || {};
 
-  document.getElementById('adminSubTabBar')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('.subtab-btn');
-    if (!btn) return;
-    state.adminSubTab = btn.dataset.subtab;
-    renderAdminView();
-  });
-
-  document.getElementById('adminMemberFilter')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (!btn) return;
-    state.adminFilter = btn.dataset.filter;
-    document.querySelectorAll('#adminMemberFilter .seg-btn').forEach((b) => {
-      b.classList.toggle('active', b === btn);
+    document.getElementById('adminSubTabBar')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.subtab-btn');
+        if (!btn) return;
+        state.adminSubTab = btn.dataset.subtab;
+        renderAdminView();
     });
-    renderAdminMembersTable();
-  });
 
-  document.getElementById('adminSortOrderGroup')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('.seg-btn');
-    if (!btn) return;
-    state.adminSortMode = btn.dataset.sort;
-    document.querySelectorAll('#adminSortOrderGroup .seg-btn').forEach((b) => {
-      b.classList.toggle('active', b === btn);
+    document.getElementById('adminMemberFilter')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.adminFilter = btn.dataset.filter;
+        document.querySelectorAll('#adminMemberFilter .seg-btn').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+        });
+        renderAdminMembersTable();
     });
-    renderAdminMembersTable();
-  });
 
-  document.getElementById('adminMemberSearch')?.addEventListener('input', (e) => {
-    state.adminSearch = e.target.value;
-    renderAdminMembersTable();
-  });
+    document.getElementById('adminSortOrderGroup')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.adminSortMode = btn.dataset.sort;
+        document.querySelectorAll('#adminSortOrderGroup .seg-btn').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+        });
+        renderAdminMembersTable();
+    });
 
-  document.getElementById('btnNewMember')?.addEventListener('click', () => openMemberModal(null, false));
-  document.getElementById('btnCloseMemberModal')?.addEventListener('click', closeMemberModal);
-  document.getElementById('btnCancelMember')?.addEventListener('click', closeMemberModal);
-  document.getElementById('memberModal')?.addEventListener('click', (e) => {
-    if (e.target.id === 'memberModal') closeMemberModal();
-  });
+    document.getElementById('adminMemberSearch')?.addEventListener('input', (e) => {
+        state.adminSearch = e.target.value;
+        renderAdminMembersTable();
+    });
 
-  document.getElementById('adminMembersBody')?.addEventListener('click', async (e) => {
-    const editBtn = e.target.closest('.btn-edit-member');
-    if (editBtn) {
-      const m = state.members.find((x) => x.member_id === editBtn.dataset.id);
-      if (m) openMemberModal(m, false);
-      return;
-    }
+    document.getElementById('btnNewMember')?.addEventListener('click', () => openMemberModal(null, false));
+    document.getElementById('btnCloseMemberModal')?.addEventListener('click', closeMemberModal);
+    document.getElementById('btnCancelMember')?.addEventListener('click', closeMemberModal);
+    document.getElementById('memberModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'memberModal') closeMemberModal();
+    });
 
-    const toggleBtn = e.target.closest('.btn-toggle-member');
-    if (toggleBtn) {
-      const m = state.members.find((x) => x.member_id === toggleBtn.dataset.id);
-      if (!m) return;
-      await saveMemberPayload({ ...m, active: !m.active });
-    }
-  });
+    document.getElementById('adminMembersBody')?.addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('.btn-edit-member');
+        if (editBtn) {
+            const m = state.members.find((x) => x.member_id === editBtn.dataset.id);
+            if (m) openMemberModal(m, false);
+            return;
+        }
 
-  document.getElementById('memberForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const payload = {
-      member_id: (document.getElementById('mfMemberId')?.value || '').trim(),
-      name: (document.getElementById('mfName')?.value || '').trim(),
-      gender: document.getElementById('mfGender')?.value || '형제',
-      grade: (document.getElementById('mfGrade')?.value || '').trim(),
-      group_status: document.getElementById('mfGroupStatus')?.value || '활동',
-      sort_order: (document.getElementById('mfSortOrder')?.value || '').trim(),
-      active: document.getElementById('mfActive')?.checked ?? true
-    };
-    const ok = await saveMemberPayload(payload);
-    if (오케이) closeMemberModal();
-  });
+        const toggleBtn = e.target.closest('.btn-toggle-member');
+        if (toggleBtn) {
+            const m = state.members.find((x) => x.member_id === toggleBtn.dataset.id);
+            if (!m) return;
+            await saveMemberPayload({ ...m, active: !m.active });
+        }
+    });
 
-  document.getElementById('btnNewReason')?.addEventListener('click', () => openEditReasonModal(null));
-  document.getElementById('btnCloseEditReasonModal')?.addEventListener('click', closeEditReasonModal);
-  document.getElementById('btnCancelEditReason')?.addEventListener('click', closeEditReasonModal);
-  document.getElementById('editReasonModal')?.addEventListener('click', (e) => {
-    if (e.target.id === 'editReasonModal') closeEditReasonModal();
-  });
+    document.getElementById('memberForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            member_id: (document.getElementById('mfMemberId')?.value || '').trim(),
+            name: (document.getElementById('mfName')?.value || '').trim(),
+            gender: document.getElementById('mfGender')?.value || '형제',
+            grade: (document.getElementById('mfGrade')?.value || '').trim(),
+            group_status: document.getElementById('mfGroupStatus')?.value || '활동',
+            sort_order: (document.getElementById('mfSortOrder')?.value || '').trim(),
+            active: document.getElementById('mfActive')?.checked ?? true
+        };
+        const ok = await saveMemberPayload(payload);
+        if (오케이) closeMemberModal();
+    });
 
-  document.getElementById('adminReasonsBody')?.addEventListener('click', async (e) => {
-    const editBtn = e.target.closest('.btn-edit-reason');
-    if (editBtn) {
-      const r = state.reasons.find((x) => x.reason_id === editBtn.dataset.id);
-      if (r) openEditReasonModal(r);
-      return;
-    }
+    document.getElementById('btnNewReason')?.addEventListener('click', () => openEditReasonModal(null));
+    document.getElementById('btnCloseEditReasonModal')?.addEventListener('click', closeEditReasonModal);
+    document.getElementById('btnCancelEditReason')?.addEventListener('click', closeEditReasonModal);
+    document.getElementById('editReasonModal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'editReasonModal') closeEditReasonModal();
+    });
 
-    const toggleBtn = e.target.closest('.btn-toggle-reason');
-    if (toggleBtn) {
-      const r = state.reasons.find((x) => x.reason_id === toggleBtn.dataset.id);
-      if (!r) return;
-      await saveReasonPayload({ ...r, active: !r.active });
-    }
-  });
+    document.getElementById('adminReasonsBody')?.addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('.btn-edit-reason');
+        if (editBtn) {
+            const r = state.reasons.find((x) => x.reason_id === editBtn.dataset.id);
+            if (r) openEditReasonModal(r);
+            return;
+        }
 
-  document.getElementById('editReasonForm')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const payload = {
-      reason_id: (document.getElementById('rfReasonId')?.value || '').trim(),
-      label: (document.getElementById('rfLabel')?.value || '').trim(),
-      color_hex: document.getElementById('rfColorHex')?.value || '#64748b',
-      sort_order: (document.getElementById('rfSortOrder')?.value || '').trim(),
-      excused_default: document.getElementById('rfExcusedDefault')?.checked ?? false,
-      active: document.getElementById('rfActive')?.checked ?? true
-    };
-    const ok = await saveReasonPayload(payload);
-    if (오케이) closeEditReasonModal();
-  });
+        const toggleBtn = e.target.closest('.btn-toggle-reason');
+        if (toggleBtn) {
+            const r = state.reasons.find((x) => x.reason_id === toggleBtn.dataset.id);
+            if (!r) return;
+            await saveReasonPayload({ ...r, active: !r.active });
+        }
+    });
+
+    document.getElementById('editReasonForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+            reason_id: (document.getElementById('rfReasonId')?.value || '').trim(),
+            label: (document.getElementById('rfLabel')?.value || '').trim(),
+            color_hex: document.getElementById('rfColorHex')?.value || '#64748b',
+            sort_order: (document.getElementById('rfSortOrder')?.value || '').trim(),
+            excused_default: document.getElementById('rfExcusedDefault')?.checked ?? false,
+            active: document.getElementById('rfActive')?.checked ?? true
+        };
+        const ok = await saveReasonPayload(payload);
+        if (오케이) closeEditReasonModal();
+    });
 }
 
 export function openGuestModal() {
-  openMemberModal(null, true);
+    openMemberModal(null, true);
 }
 
 export function renderAdminView() {
-  const mBadge = document.getElementById('adminMemberCountBadge');
-  const rBadge = document.getElementById('adminReasonCountBadge');
-  if (mBadge) mBadge.textContent = state.members.length;
-  if (rBadge) rBadge.textContent = state.reasons.length;
+    const mBadge = document.getElementById('adminMemberCountBadge');
+    const rBadge = document.getElementById('adminReasonCountBadge');
+    if (mBadge) mBadge.textContent = state.members.length;
+    if (rBadge) rBadge.textContent = state.reasons.length;
 
-  document.querySelectorAll('#adminSubTabBar .subtab-btn').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.subtab === state.adminSubTab);
-  });
-  document.querySelectorAll('#adminSortOrderGroup .seg-btn').forEach((b) => {
-    b.classList.toggle('active', b.dataset.sort === state.adminSortMode);
-  });
-  document.getElementById('adminPanelMembers')?.classList.toggle('hidden', state.adminSubTab !== 'members');
-  document.getElementById('adminPanelReasons')?.classList.toggle('hidden', state.adminSubTab !== 'reasons');
+    document.querySelectorAll('#adminSubTabBar .subtab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.subtab === state.adminSubTab);
+    });
+    document.querySelectorAll('#adminSortOrderGroup .seg-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.sort === state.adminSortMode);
+    });
+    document.getElementById('adminPanelMembers')?.classList.toggle('hidden', state.adminSubTab !== 'members');
+    document.getElementById('adminPanelReasons')?.classList.toggle('hidden', state.adminSubTab !== 'reasons');
 
-  renderAdminMembersTable();
-  renderAdminReasonsTable();
+    renderAdminMembersTable();
+    renderAdminReasonsTable();
 }
 
 function renderAdminMembersTable() {
-  const mBody = document.getElementById('adminMembersBody');
-  if (!mBody) return;
+    const mBody = document.getElementById('adminMembersBody');
+    if (!mBody) return;
 
-  const filtered = state.members.filter((m) => {
-    if (state.adminFilter === '형제' && m.gender !== '형제') return false;
-    if (state.adminFilter === '자매' && m.gender !== '자매') return false;
-    if (state.adminFilter === '비활성' && m.active) return false;
-    if (!matchesKoreanQuery(m.name, state.adminSearch)) return false;
-    return true;
-  });
+    const filtered = state.members.filter((m) => {
+        if (state.adminFilter === '형제' && m.gender !== '형제') return false;
+        if (state.adminFilter === '자매' && m.gender !== '자매') return false;
+        if (state.adminFilter === '비활성' && m.active) return false;
+        if (!matchesKoreanQuery(m.name, state.adminSearch)) return false;
+        return true;
+    });
 
-  if (filtered.length === 0) {
-    mBody.innerHTML = '<tr><td colspan="8" class="muted">표시할 명단이 없습니다.</td></tr>';
-    return;
-  }
+    if (filtered.length === 0) {
+        mBody.innerHTML = '<tr><td colspan="8" class="muted">표시할 명단이 없습니다.</td></tr>';
+        return;
+    }
 
-  const sorted = state.adminFilter === '전체'
-    ? [
-        ...sortMembers(filtered.filter((m) => m.gender === '형제'), state.adminSortMode),
-        ...sortMembers(filtered.filter((m) => m.gender === '자매'), state.adminSortMode)
-      ]
-    : sortMembers(filtered, state.adminSortMode);
+    const sorted = state.adminFilter === '전체'
+        ? [
+            ...sortMembers(filtered.filter((m) => m.gender === '형제'), state.adminSortMode),
+            ...sortMembers(filtered.filter((m) => m.gender === '자매'), state.adminSortMode)
+        ]
+        : sortMembers(filtered, state.adminSortMode);
 
-  mBody.innerHTML = sorted.map((m) => `
+    mBody.innerHTML = sorted.map((m) => `
     <tr class="${m.active ? '' : 'row-inactive'}">
       <td data-label="ID">${esc(m.member_id)}</td>
       <td data-label="이름"><strong>${esc(m.name)}</strong></td>
@@ -182,10 +182,10 @@ function renderAdminMembersTable() {
 }
 
 function renderAdminReasonsTable() {
-  const rBody = document.getElementById('adminReasonsBody');
-  if (!rBody) return;
+    const rBody = document.getElementById('adminReasonsBody');
+    if (!rBody) return;
 
-  rBody.innerHTML = state.reasons.map((r) => `
+    rBody.innerHTML = state.reasons.map((r) => `
     <tr class="${r.active ? '' : 'row-inactive'}">
       <td data-label="ID">${esc(r.reason_id)}</td>
       <td data-label="사유명"><strong>${esc(r.label)}</strong></td>
@@ -211,89 +211,89 @@ function renderAdminReasonsTable() {
 }
 
 function openMemberModal(member, isGuestQuick) {
-  const titleEl = document.getElementById('memberModalTitle');
-  if (titleEl) {
-    titleEl.textContent = member
-      ? `인원 수정 (${member.member_id})`
-      : (isGuestQuick ? '게스트 즉석 추가' : '신규 인원 추가');
-  }
+    const titleEl = document.getElementById('memberModalTitle');
+    if (titleEl) {
+        titleEl.textContent = member
+            ? `인원 수정 (${member.member_id})`
+            : (isGuestQuick ? '게스트 즉석 추가' : '신규 인원 추가');
+    }
 
-  const setVal = (id, v) => {
-    const el = document.getElementById(id);
-    if (el) el.value = v;
-  };
-  setVal('mfMemberId', member ? member.member_id : '');
-  setVal('mfName', member ? member.name : '');
-  setVal('mfGender', member ? member.gender : '형제');
-  setVal('mfGrade', member ? (member.grade || '') : '');
-  setVal('mfGroupStatus', member ? member.group_status : (isGuestQuick ? '게스트' : '활동'));
-  setVal('mfSortOrder', member ? member.sort_order : '');
+    const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+    };
+    setVal('mfMemberId', member ? member.member_id : '');
+    setVal('mfName', member ? member.name : '');
+    setVal('mfGender', member ? member.gender : '형제');
+    setVal('mfGrade', member ? (member.grade || '') : '');
+    setVal('mfGroupStatus', member ? member.group_status : (isGuestQuick ? '게스트' : '활동'));
+    setVal('mfSortOrder', member ? member.sort_order : '');
 
-  const activeEl = document.getElementById('mfActive');
-  if (activeEl) activeEl.checked = member ? Boolean(member.active) : true;
+    const activeEl = document.getElementById('mfActive');
+    if (activeEl) activeEl.checked = member ? Boolean(member.active) : true;
 
-  document.getElementById('memberModal')?.classList.remove('hidden');
+    document.getElementById('memberModal')?.classList.remove('hidden');
 }
 
 function closeMemberModal() {
-  document.getElementById('memberModal')?.classList.add('hidden');
+    document.getElementById('memberModal')?.classList.add('hidden');
 }
 
 function openEditReasonModal(reason) {
-  const titleEl = document.getElementById('editReasonModalTitle');
-  if (titleEl) {
-    titleEl.textContent = reason ? `사유 수정 (${reason.reason_id})` : '새 사유 추가';
-  }
+    const titleEl = document.getElementById('editReasonModalTitle');
+    if (titleEl) {
+        titleEl.textContent = reason ? `사유 수정 (${reason.reason_id})` : '새 사유 추가';
+    }
 
-  const setVal = (id, v) => {
-    const el = document.getElementById(id);
-    if (el) el.value = v;
-  };
-  setVal('rfReasonId', reason ? reason.reason_id : '');
-  setVal('rfLabel', reason ? reason.label : '');
-  setVal('rfColorHex', reason ? (reason.color_hex || '#64748b') : '#6366f1');
-  setVal('rfSortOrder', reason ? reason.sort_order : '');
+    const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el) el.value = v;
+    };
+    setVal('rfReasonId', reason ? reason.reason_id : '');
+    setVal('rfLabel', reason ? reason.label : '');
+    setVal('rfColorHex', reason ? (reason.color_hex || '#64748b') : '#6366f1');
+    setVal('rfSortOrder', reason ? reason.sort_order : '');
 
-  const excusedEl = document.getElementById('rfExcusedDefault');
-  const activeEl = document.getElementById('rfActive');
-  if (excusedEl) excusedEl.checked = reason ? Boolean(reason.excused_default) : false;
-  if (activeEl) activeEl.checked = reason ? Boolean(reason.active) : true;
+    const excusedEl = document.getElementById('rfExcusedDefault');
+    const activeEl = document.getElementById('rfActive');
+    if (excusedEl) excusedEl.checked = reason ? Boolean(reason.excused_default) : false;
+    if (activeEl) activeEl.checked = reason ? Boolean(reason.active) : true;
 
-  document.getElementById('editReasonModal')?.classList.remove('hidden');
+    document.getElementById('editReasonModal')?.classList.remove('hidden');
 }
 
 function closeEditReasonModal() {
-  document.getElementById('editReasonModal')?.classList.add('hidden');
+    document.getElementById('editReasonModal')?.classList.add('hidden');
 }
 
 async function saveMemberPayload(payload) {
-  try {
-    if (callbacks.setLoading) callbacks.setLoading(true, '명단 저장 중...');
-    const res = await apiUpsertMember(payload);
-    state.members = res.members || state.members;
-    if (callbacks.onDataChanged) callbacks.onDataChanged();
-    if (callbacks.onToast) callbacks.onToast(`${res.member.name} 명단이 저장되었습니다.`);
-    return true;
-  } catch (err) {
-    if (callbacks.onToast) callbacks.onToast(err.message);
-    return false;
-  } finally {
-    if (callbacks.setLoading) callbacks.setLoading(false);
-  }
+    try {
+        if (callbacks.setLoading) callbacks.setLoading(true, '명단 저장 중...');
+        const res = await apiUpsertMember(payload);
+        state.members = res.members || state.members;
+        if (callbacks.onDataChanged) callbacks.onDataChanged();
+        if (callbacks.onToast) callbacks.onToast(`${res.member.name} 명단이 저장되었습니다.`);
+        return true;
+    } catch (err) {
+        if (callbacks.onToast) callbacks.onToast(err.message);
+        return false;
+    } finally {
+        if (callbacks.setLoading) callbacks.setLoading(false);
+    }
 }
 
 async function saveReasonPayload(payload) {
-  try {
-    if (callbacks.setLoading) callbacks.setLoading(true, '사유 저장 중...');
-    const res = await apiUpsertReason(payload);
-    state.reasons = res.reasons || state.reasons;
-    if (callbacks.onDataChanged) callbacks.onDataChanged();
-    if (callbacks.onToast) callbacks.onToast(`'${res.reason.label}' 사유가 저장되었습니다.`);
-    return true;
-  } catch (err) {
-    if (callbacks.onToast) callbacks.onToast(err.message);
-    return false;
-  } finally {
-    if (callbacks.setLoading) callbacks.setLoading(false);
-  }
+    try {
+        if (callbacks.setLoading) callbacks.setLoading(true, '사유 저장 중...');
+        const res = await apiUpsertReason(payload);
+        state.reasons = res.reasons || state.reasons;
+        if (callbacks.onDataChanged) callbacks.onDataChanged();
+        if (callbacks.onToast) callbacks.onToast(`'${res.reason.label}' 사유가 저장되었습니다.`);
+        return true;
+    } catch (err) {
+        if (callbacks.onToast) callbacks.onToast(err.message);
+        return false;
+    } finally {
+        if (callbacks.setLoading) callbacks.setLoading(false);
+    }
 }

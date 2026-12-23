@@ -1,4 +1,4 @@
-import { esc, matchesKoreanQuery } from './config.js';
+import { esc, matchesKoreanQuery, sortMembers } from './config.js';
 import { apiUpsertMember, apiUpsertReason } from './api.js';
 import { state } from './state.js';
 
@@ -19,6 +19,17 @@ export function initAdminView(handlers) {
     if (!btn) return;
     state.adminFilter = btn.dataset.filter;
     document.querySelectorAll('#adminMemberFilter .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+    renderAdminMembersTable();
+  });
+
+  // 명단 관리 정렬 버튼 (학년 4→1 기본 · 학년 1→4 · 가나다)
+  document.getElementById('adminSortOrderGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    state.adminSortMode = btn.dataset.sort;
+    document.querySelectorAll('#adminSortOrderGroup .seg-btn').forEach((b) => {
       b.classList.toggle('active', b === btn);
     });
     renderAdminMembersTable();
@@ -116,6 +127,9 @@ export function renderAdminView() {
   document.querySelectorAll('#adminSubTabBar .subtab-btn').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.subtab === state.adminSubTab);
   });
+  document.querySelectorAll('#adminSortOrderGroup .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.sort === state.adminSortMode);
+  });
   document.getElementById('adminPanelMembers').classList.toggle('hidden', state.adminSubTab !== 'members');
   document.getElementById('adminPanelReasons').classList.toggle('hidden', state.adminSubTab !== 'reasons');
 
@@ -138,7 +152,15 @@ function renderAdminMembersTable() {
     return;
   }
 
-  mBody.innerHTML = filtered.map((m) => `
+  // 전체 필터에서는 형제 → 자매 구분을 유지하면서 각각 선택한 정렬 기준 적용
+  const sorted = state.adminFilter === '전체'
+    ? [
+        ...sortMembers(filtered.filter((m) => m.gender === '형제'), state.adminSortMode),
+        ...sortMembers(filtered.filter((m) => m.gender === '자매'), state.adminSortMode)
+      ]
+    : sortMembers(filtered, state.adminSortMode);
+
+  mBody.innerHTML = sorted.map((m) => `
     <tr class="${m.active ? '' : 'row-inactive'}">
       <td data-label="ID">${esc(m.member_id)}</td>
       <td data-label="이름"><strong>${esc(m.name)}</strong></td>

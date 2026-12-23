@@ -1,4 +1,4 @@
-import { esc, initTheme, toggleTheme } from './config.js';
+import { OFFICER_OPTIONS, esc, initTheme, toggleTheme } from './config.js';
 import {
   apiBootstrap,
   apiFinalizeSession,
@@ -222,10 +222,36 @@ async function executeResetSession() {
   }
 }
 
+function toggleCheckerCustomField(isCustom) {
+  const wrap = document.getElementById('checkerCustomWrap');
+  const input = document.getElementById('inputCheckerCustom');
+  wrap.classList.toggle('hidden', !isCustom);
+  input.required = isCustom;
+}
+
 function openAuthModal() {
   document.getElementById('inputGasUrl').value = getGasUrl();
   document.getElementById('inputAdminPin').value = getPin();
-  document.getElementById('inputCheckerName').value = getCheckerName();
+
+  // 이전 접속 때 선택한 임원값을 localStorage에서 자동 복원
+  const savedChecker = getCheckerName();
+  const selectEl = document.getElementById('selectCheckerName');
+  const customInput = document.getElementById('inputCheckerCustom');
+
+  if (OFFICER_OPTIONS.includes(savedChecker)) {
+    selectEl.value = savedChecker;
+    customInput.value = '';
+    toggleCheckerCustomField(false);
+  } else if (savedChecker && savedChecker !== '임원') {
+    selectEl.value = '__custom__';
+    customInput.value = savedChecker;
+    toggleCheckerCustomField(true);
+  } else {
+    selectEl.value = OFFICER_OPTIONS[0];
+    customInput.value = '';
+    toggleCheckerCustomField(false);
+  }
+
   document.getElementById('authModal').classList.remove('hidden');
 }
 
@@ -250,6 +276,10 @@ function initApp() {
   document.getElementById('btnOpenSettings').addEventListener('click', openAuthModal);
   document.getElementById('btnRefresh').addEventListener('click', () => loadDateData(state.date));
 
+  document.getElementById('selectCheckerName').addEventListener('change', (e) => {
+    toggleCheckerCustomField(e.target.value === '__custom__');
+  });
+
   document.getElementById('btnCloseAuthModal').addEventListener('click', closeAuthModal);
   document.getElementById('btnTestPing').addEventListener('click', async () => {
     const url = document.getElementById('inputGasUrl').value.trim();
@@ -268,7 +298,13 @@ function initApp() {
     e.preventDefault();
     setGasUrl(document.getElementById('inputGasUrl').value);
     setPin(document.getElementById('inputAdminPin').value);
-    setCheckerName(document.getElementById('inputCheckerName').value || '임원');
+
+    const selectVal = document.getElementById('selectCheckerName').value;
+    const checkerName = selectVal === '__custom__'
+      ? (document.getElementById('inputCheckerCustom').value.trim() || '임원')
+      : selectVal;
+    setCheckerName(checkerName);
+
     closeAuthModal();
     await loadDateData(state.date);
   });

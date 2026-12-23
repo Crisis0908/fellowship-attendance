@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <title>대학부 토요교제 출석부</title>
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
   <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="stylesheet" href="./css/style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
@@ -112,12 +116,17 @@
         <button id="btnClearStatusFilter" class="btn btn-outline btn-sm" type="button">필터 해제</button>
       </div>
 
-      <!-- 성별 필터 · 초성검색 · 게스트 추가 -->
+      <!-- 성별 필터 · 정렬 버튼 · 초성검색 · 게스트 추가 -->
       <div class="toolbar">
         <div class="segmented" id="genderFilterGroup">
           <button type="button" class="seg-btn active" data-gender="전체">전체</button>
           <button type="button" class="seg-btn" data-gender="형제">형제</button>
           <button type="button" class="seg-btn" data-gender="자매">자매</button>
+        </div>
+        <div class="segmented" id="sortOrderGroup" aria-label="명단 정렬 기준">
+          <button type="button" class="seg-btn active" data-sort="grade_desc">학년 4→1</button>
+          <button type="button" class="seg-btn" data-sort="grade_asc">학년 1→4</button>
+          <button type="button" class="seg-btn" data-sort="name_asc">가나다</button>
         </div>
         <input id="memberSearchInput" class="search-input" type="search" placeholder="이름 또는 초성 검색 (예: ㄱㅅㅈ)" />
         <label class="toggle-label compact">
@@ -247,6 +256,11 @@
             <button type="button" class="seg-btn" data-filter="자매">자매</button>
             <button type="button" class="seg-btn" data-filter="비활성">비활성</button>
           </div>
+          <div class="segmented" id="adminSortOrderGroup" aria-label="명단 관리 정렬 기준">
+            <button type="button" class="seg-btn active" data-sort="grade_desc">학년 4→1</button>
+            <button type="button" class="seg-btn" data-sort="grade_asc">학년 1→4</button>
+            <button type="button" class="seg-btn" data-sort="name_asc">가나다</button>
+          </div>
           <input id="adminMemberSearch" class="search-input" type="search" placeholder="명단 이름 또는 초성 검색" />
         </div>
 
@@ -298,14 +312,14 @@
     </section>
   </main>
 
-  <!-- ===================== 모달 1: 연결 설정 및 PIN 인증 ===================== -->
+  <!-- ===================== 모달 1: 연결 설정 및 PIN 인증 (임원 드롭박스) ===================== -->
   <div id="authModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="section-head">
         <h2>출석부 서버 연결 · 임원 인증</h2>
         <button id="btnCloseAuthModal" class="btn btn-ghost btn-sm" type="button">닫기</button>
       </div>
-      <p class="muted">Apps Script 배포 관리의 원본 <code>/exec</code> URL과 관리자 PIN을 입력하세요. PIN은 브라우저 세션에만 임시 보관됩니다.</p>
+      <p class="muted">Apps Script 배포 관리의 원본 <code>/exec</code> URL과 관리자 PIN을 입력하세요. 선택한 임원은 다음 접속 시에도 유지됩니다.</p>
       <form id="authForm" class="stack">
         <label class="field">
           <span>Apps Script 웹 앱 URL (/exec)</span>
@@ -316,8 +330,22 @@
           <input id="inputAdminPin" type="password" inputmode="numeric" required placeholder="설정한 PIN 입력" />
         </label>
         <label class="field">
-          <span>체크 담당자 표기 (선택)</span>
-          <input id="inputCheckerName" type="text" placeholder="예: 형제총무, 자매총무" />
+          <span>체크 담당자 선택</span>
+          <select id="selectCheckerName">
+            <option value="연합장 권진호">연합장 권진호</option>
+            <option value="대학부장 김성진">대학부장 김성진</option>
+            <option value="총무 권보승">총무 권보승</option>
+            <option value="부총무 최우빈">부총무 최우빈</option>
+            <option value="자매부장 김환희">자매부장 김환희</option>
+            <option value="자매차장 이주원">자매차장 이주원</option>
+            <option value="회계 조예은">회계 조예은</option>
+            <option value="서기 김은진">서기 김은진</option>
+            <option value="__custom__">직접 입력...</option>
+          </select>
+        </label>
+        <label id="checkerCustomWrap" class="field hidden">
+          <span>담당자 이름 직접 입력</span>
+          <input id="inputCheckerCustom" type="text" placeholder="예: 대리체크 홍길동" />
         </label>
         <div class="modal-actions">
           <button id="btnTestPing" class="btn btn-outline" type="button">연결 테스트</button>

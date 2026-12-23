@@ -1,4 +1,4 @@
-import { esc, isAfterLateTime, matchesKoreanQuery } from './config.js';
+import { esc, isAfterLateTime, matchesKoreanQuery, sortMembers } from './config.js';
 import { getCheckerName } from './api.js';
 import { getActiveReasons, getReasonById, setMemberLog, state } from './state.js';
 
@@ -74,6 +74,17 @@ export function initCheckView(handlers) {
     if (!btn) return;
     state.filterGender = btn.dataset.gender;
     document.querySelectorAll('#genderFilterGroup .seg-btn').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+    renderMemberCards();
+  });
+
+  // 명단 정렬 버튼 (학년 4→1 기본 · 학년 1→4 · 가나다)
+  document.getElementById('sortOrderGroup').addEventListener('click', (e) => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    state.sortMode = btn.dataset.sort;
+    document.querySelectorAll('#sortOrderGroup .seg-btn').forEach((b) => {
       b.classList.toggle('active', b === btn);
     });
     renderMemberCards();
@@ -200,6 +211,9 @@ export function initCheckView(handlers) {
 }
 
 export function renderCheckView() {
+  document.querySelectorAll('#sortOrderGroup .seg-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.sort === state.sortMode);
+  });
   renderSessionBar();
   renderLiveStats();
   renderMemberCards();
@@ -356,8 +370,8 @@ function renderMemberCards() {
   }
 
   if (state.filterGender === '전체') {
-    const brothers = list.filter((m) => m.gender === '형제');
-    const sisters = list.filter((m) => m.gender === '자매');
+    const brothers = sortMembers(list.filter((m) => m.gender === '형제'), state.sortMode);
+    const sisters = sortMembers(list.filter((m) => m.gender === '자매'), state.sortMode);
     const blocks = [];
 
     if (brothers.length > 0) {
@@ -380,7 +394,8 @@ function renderMemberCards() {
     return;
   }
 
-  container.innerHTML = `<div class="member-grid">${list.map(renderCardHtml).join('')}</div>`;
+  const sorted = sortMembers(list, state.sortMode);
+  container.innerHTML = `<div class="member-grid">${sorted.map(renderCardHtml).join('')}</div>`;
 }
 
 function renderDirtyBadge() {

@@ -20,6 +20,7 @@ export const state = {
   activeTab: 'check',
   filterGender: '전체',
   filterStatus: '전체',
+  sortMode: 'grade_desc',      // 기본: 학년 4→1 (grade_desc | grade_asc | name_asc)
   searchQuery: '',
   showInactive: false,
   sessionPanelOpen: false,
@@ -29,7 +30,8 @@ export const state = {
   pngForceLight: true,
   adminSubTab: 'members',
   adminSearch: '',
-  adminFilter: '전체'
+  adminFilter: '전체',
+  adminSortMode: 'grade_desc'  // 명단 관리 탭 기본: 학년 4→1
 };
 
 function draftKey(date) {

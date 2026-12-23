@@ -17,7 +17,7 @@ import {
 } from './api.js?v=2.4.2';
 import { applyBootstrapData, getDirtyRecords, markSynced, state } from './state.js';
 import { getLiveRegularStats, initCheckView, renderCheckView } from './checkView.js?v=2.5.0';
-import { initReportView, renderReportView } from './reportView.js?v=2.5.0';
+import { initReportView, renderReportView } from './reportView.js?v=2.5.1';
 import { initAdminView, openGuestModal, renderAdminView } from './adminView.js?v=2.5.0';
 
 let toastTimer = null;
@@ -66,13 +66,12 @@ function renderAll() {
     renderAdminView();
 }
 
-// 구버전 state.js 캐시 상태에서도 v2.5 필드가 누락되지 않도록 방어 초기화
 function ensureV25StateFields(data) {
     state.apiVersion = data.api_version || '';
     state.allLogsCompact = Array.isArray(data.all_logs_compact) ? data.all_logs_compact : null;
     if (!state.reportSubTab) state.reportSubTab = 'weekly';
-    if (!state.personalPeriod) state.personalPeriod = 'all';
-    if (!state.personalScope) state.personalScope = 'regular';
+    if (!state.personalPeriodUnit) state.personalPeriodUnit = 'year';
+    if (!state.personalPeriodValue) state.personalPeriodValue = '2027';
     if (!state.personalGender) state.personalGender = '전체';
     if (!state.personalSort) state.personalSort = 'site_desc';
     if (state.personalSearch === undefined) state.personalSearch = '';
@@ -98,14 +97,12 @@ async function loadDateData(targetDate, opts = {}) {
         return false;
     }
 
-    // 1) 서버 + PIN 인증 성공 즉시 검증된 PIN 저장 및 인증 모달 자동 닫기
     if (opts.pinToCommit) {
         setPin(opts.pinToCommit.pin, opts.pinToCommit.remember);
     }
     closeAuthModal();
     setHeaderBadge(true, `${getCheckerName()} 연결됨`);
 
-    // 2) 화면 렌더링은 별도 try/catch로 격리 (렌더링 오류가 인증 실패로 오인되지 않도록)
     try {
         const restored = applyBootstrapData(data);
         ensureV25StateFields(data);

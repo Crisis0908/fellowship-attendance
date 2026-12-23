@@ -15,7 +15,7 @@ export const state = {
     reasons: [],
     sessions: [],
     weeklySummaries: [],
-    allLogsCompact: [],          // v2.5: [[session_id, member_id, status, mem(1/0)], ...]
+    allLogsCompact: [],
     report: null,
     logsMap: {},
     dirtyIds: new Set(),
@@ -30,9 +30,9 @@ export const state = {
     lateTime: CONFIG.DEFAULT_LATE_TIME,
     trendRange: 8,
     pngForceLight: true,
-    reportSubTab: 'weekly',      // 'weekly' | 'personal'
-    personalPeriod: 'all',       // 'all' | 'year:2027' | 'quarter:2027-Q1'
-    personalScope: 'regular',    // 'regular' | 'all'
+    reportSubTab: 'weekly',
+    personalPeriodUnit: 'year',   // 'year' | 'quarter' | 'month'
+    personalPeriodValue: '2027',  // 기본: 2027년 체제 전체
     personalGender: '전체',
     personalSort: 'site_desc',
     personalSearch: '',

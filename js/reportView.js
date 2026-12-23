@@ -1,6 +1,9 @@
 import { esc, matchesKoreanQuery, sortMembers } from './config.js';
 import { state } from './state.js';
 
+// 2027년 체제 기준일: 새 임원진 첫 토요교제(2026-12-26)부터 2027년 1분기(2027-Q1)에 귀속
+const TERM_2027_START = '2026-12-26';
+
 const charts = {
     status: null,
     gender: null,
@@ -11,6 +14,28 @@ const charts = {
 let callbacks = {};
 let lastPersonalRows = [];
 let lastPersonalTotalSessions = 0;
+
+function isIn2027Regime(dateStr) {
+    return Boolean(dateStr && String(dateStr) >= TERM_2027_START);
+}
+
+function getTermYear(dateStr) {
+    const s = String(dateStr || '');
+    if (s >= TERM_2027_START && s <= '2026-12-31') return '2027';
+    return s.slice(0, 4);
+}
+
+function getTermQuarter(dateStr) {
+    const s = String(dateStr || '');
+    if (s >= TERM_2027_START && s <= '2026-12-31') return '2027-Q1';
+    const parts = s.split('-');
+    if (parts.length !== 3) return '';
+    return `${parts[0]}-Q${Math.ceil(Number(parts[1]) / 3)}`;
+}
+
+function getMonthKey(dateStr) {
+    return String(dateStr || '').slice(0, 7);
+}
 
 function getChartPalette(forceTheme) {
     const theme = forceTheme || (document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
@@ -188,7 +213,7 @@ const valueLabelPlugin = {
 export function initReportView(handlers) {
     callbacks = handlers || {};
 
-    // 서브 탭 전환 (주간 보고서 / 개인별 누적·시상)
+    // 서브 탭 전환
     document.getElementById('reportSubTabBar')?.addEventListener('click', (e) => {
         const btn = e.target.closest('.subtab-btn');
         if (!btn) return;
@@ -226,22 +251,28 @@ export function initReportView(handlers) {
 
     document.getElementById('btnDownloadPng')?.addEventListener('click', downloadReportPng);
 
-    // 개인별 누적·시상 이벤트
-    document.getElementById('personalPeriodSelect')?.addEventListener('change', (e) => {
-        state.personalPeriod = e.target.value || 'all';
+    // 개인별 누적: 기간 단위(년/분기/월) 전환
+    document.getElementById('personalPeriodUnitGroup')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.seg-btn');
+        if (!btn) return;
+        state.personalPeriodUnit = btn.dataset.unit;
+        state.personalPeriodValue = getDefaultPeriodValue(state.personalPeriodUnit);
         renderPersonalStatsView();
     });
 
-    document.getElementById('personalScopeSelect')?.addEventListener('change', (e) => {
-        state.personalScope = e.target.value || 'regular';
+    // 개인별 누적: 세부 기간 선택
+    document.getElementById('personalPeriodValueSelect')?.addEventListener('change', (e) => {
+        state.personalPeriodValue = e.target.value;
         renderPersonalStatsView();
     });
 
+    // 개인별 누적: 정렬 기준
     document.getElementById('personalSortSelect')?.addEventListener('change', (e) => {
         state.personalSort = e.target.value || 'site_desc';
         renderPersonalStatsView();
     });
 
+    // 개인별 누적: 성별 필터 · 초성 검색 · 비활성 포함
     document.getElementById('personalGenderFilter')?.addEventListener('click', (e) => {
         const btn = e.target.closest('.seg-btn');
         if (!btn) return;
@@ -289,6 +320,7 @@ function renderWeeklyPanel(opts = {}) {
     if (!r) return;
 
     const dateDot = r.session_id.replace(/-/g, '.');
+    const displayQuarter = isIn2027Regime(r.session_id) ? getTermQuarter(r.session_id) : r.quarter;
     const setTxt = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.textContent = val;
@@ -297,7 +329,7 @@ function renderWeeklyPanel(opts = {}) {
     setTxt('reportTitle', `${dateDot} 대학부 토요교제 출석 보고서`);
     setTxt(
         'reportSubtitle',
-        `${r.quarter} · ${r.session_type}${r.event_note ? ` · ${r.event_note}` : ''} · 활동 총원 ${r.active_total}명`
+        `${displayQuarter} · ${r.session_type}${r.event_note ? ` · ${r.event_note}` : ''} · 활동 총원 ${r.active_total}명`
     );
     setTxt('kpiSite', `${r.site_attended_cnt}명`);
     setTxt('kpiExcused', `${r.excused_cnt}명`);
@@ -614,55 +646,115 @@ function renderReasonBar(r, opts = {}) {
 }
 
 /* ============================================================================
- * B. 개인별 누적 출석 · 지각 · 공결 · 암송 (연말 시상용)
+ * B. 개인별 누적 출석 · 지각 · 공결 · 암송 (2027 체제 · 년/분기/월)
  * ========================================================================== */
 
-function renderPersonalPeriodOptions() {
-    const select = document.getElementById('personalPeriodSelect');
-    if (!select) return;
-
-    const yearSet = new Set();
-    const quarterSet = new Set();
+function getAvailableTermYears() {
+    const years = new Set(['2027']);
     (state.sessions || []).forEach((s) => {
-        if (s.session_id && s.session_id.length >= 4) {
-            yearSet.add(s.session_id.slice(0, 4));
+        if (isIn2027Regime(s.session_id)) {
+            const ty = getTermYear(s.session_id);
+            if (Number(ty) >= 2027) years.add(ty);
         }
-        if (s.quarter) quarterSet.add(s.quarter);
     });
-
-    const years = Array.from(yearSet).sort().reverse();
-    const quarters = Array.from(quarterSet).sort().reverse();
-
-    const options = [{ value: 'all', label: '전체 기간' }];
-    years.forEach((y) => options.push({ value: `year:${y}`, label: `${y}년 전체` }));
-    quarters.forEach((q) => options.push({ value: `quarter:${q}`, label: `${q} 분기` }));
-
-    const validValues = new Set(options.map((o) => o.value));
-    if (!validValues.has(state.personalPeriod)) {
-        state.personalPeriod = 'all';
-    }
-
-    select.innerHTML = options
-        .map((o) => `<option value="${esc(o.value)}" ${o.value === state.personalPeriod ? 'selected' : ''}>${esc(o.label)}</option>`)
-        .join('');
+    return Array.from(years).sort().reverse();
 }
 
-function getPeriodLabel(periodKey) {
-    if (!periodKey || periodKey === 'all') return '전체 기간';
-    if (periodKey.startsWith('year:')) return `${periodKey.slice(5)}년 전체`;
-    if (periodKey.startsWith('quarter:')) return `${periodKey.slice(8)} 분기`;
-    return periodKey;
+function getPeriodOptionsForUnit(unit) {
+    const years = getAvailableTermYears();
+
+    if (unit === 'year') {
+        return years.map((y) => ({
+            value: y,
+            label: y === '2027' ? '2027년 전체 (26.12.26~)' : `${y}년 전체`
+        }));
+    }
+
+    if (unit === 'quarter') {
+        const out = [];
+        years.forEach((y) => {
+            out.push({
+                value: `${y}-Q1`,
+                label: y === '2027' ? '2027년 1분기 (12/26~3월)' : `${y}년 1분기 (1~3월)`
+            });
+            out.push({ value: `${y}-Q2`, label: `${y}년 2분기 (4~6월)` });
+            out.push({ value: `${y}-Q3`, label: `${y}년 3분기 (7~9월)` });
+            out.push({ value: `${y}-Q4`, label: `${y}년 4분기 (10~12월)` });
+        });
+        return out;
+    }
+
+    // unit === 'month' (2027 체제 시작 월인 2026년 12월부터 월별 제공)
+    const out = [];
+    const ascYears = [...years].sort();
+    ascYears.forEach((y) => {
+        if (y === '2027') {
+            out.push({ value: '2026-12', label: '2026년 12월 (12/26 · 27체제 시작)' });
+        }
+        for (let m = 1; m <= 12; m++) {
+            const mm = String(m).padStart(2, '0');
+            out.push({ value: `${y}-${mm}`, label: `${y}년 ${m}월` });
+        }
+    });
+    return out;
+}
+
+function getDefaultPeriodValue(unit) {
+    const options = getPeriodOptionsForUnit(unit);
+    const validSet = new Set(options.map((o) => o.value));
+
+    if (isIn2027Regime(state.date)) {
+        const candidate = unit === 'year'
+            ? getTermYear(state.date)
+            : unit === 'quarter'
+                ? getTermQuarter(state.date)
+                : getMonthKey(state.date);
+        if (validSet.has(candidate)) return candidate;
+    }
+
+    if (unit === 'year') return '2027';
+    if (unit === 'quarter') return '2027-Q1';
+    return '2026-12';
+}
+
+function renderPersonalPeriodControls() {
+    const unit = ['year', 'quarter', 'month'].includes(state.personalPeriodUnit)
+        ? state.personalPeriodUnit
+        : 'year';
+    state.personalPeriodUnit = unit;
+
+    document.querySelectorAll('#personalPeriodUnitGroup .seg-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.unit === unit);
+    });
+
+    const options = getPeriodOptionsForUnit(unit);
+    const validSet = new Set(options.map((o) => o.value));
+    if (!validSet.has(state.personalPeriodValue)) {
+        state.personalPeriodValue = getDefaultPeriodValue(unit);
+    }
+
+    const select = document.getElementById('personalPeriodValueSelect');
+    if (select) {
+        select.innerHTML = options
+            .map((o) => `<option value="${esc(o.value)}" ${o.value === state.personalPeriodValue ? 'selected' : ''}>${esc(o.label)}</option>`)
+            .join('');
+    }
+
+    const found = options.find((o) => o.value === state.personalPeriodValue);
+    return found ? found.label : state.personalPeriodValue;
 }
 
 function computePersonalStats() {
-    const period = state.personalPeriod || 'all';
-    const regularOnly = (state.personalScope || 'regular') === 'regular';
+    const unit = state.personalPeriodUnit || 'year';
+    const val = state.personalPeriodValue || '2027';
 
+    // 2027년 체제(2026-12-26 이후) 중 출석률 분모 반영(count_in_rate = TRUE) 교제 기준
     const matchedSessions = (state.sessions || []).filter((s) => {
-        if (period.startsWith('year:') && !s.session_id.startsWith(period.slice(5))) return false;
-        if (period.startsWith('quarter:') && s.quarter !== period.slice(8)) return false;
-        if (regularOnly) return Boolean(s.count_in_rate);
-        return s.session_type !== '휴회';
+        if (!isIn2027Regime(s.session_id)) return false;
+        if (!s.count_in_rate) return false;
+        if (unit === 'year') return getTermYear(s.session_id) === val;
+        if (unit === 'quarter') return getTermQuarter(s.session_id) === val;
+        return getMonthKey(s.session_id) === val;
     });
 
     const validSessionIds = new Set(matchedSessions.map((s) => s.session_id));
@@ -731,7 +823,6 @@ function sortPersonalRows(rows, sortKey) {
             if (b.late !== a.late) return b.late - a.late;
             if (b.site !== a.site) return b.site - a.site;
         } else {
-            // 기본: 현장 출석(정시+지각) 많은 순 -> 정시 많은 순 -> 지각 적은 순 -> 공결 많은 순
             if (b.site !== a.site) return b.site - a.site;
             if (b.on_time !== a.on_time) return b.on_time - a.on_time;
             if (a.late !== b.late) return a.late - b.late;
@@ -752,30 +843,26 @@ function getAwardTop(rows, field) {
 }
 
 function renderPersonalStatsView() {
-    renderPersonalPeriodOptions();
+    const periodLabel = renderPersonalPeriodControls();
 
     const warnEl = document.getElementById('personalBackendWarn');
     const hasCompactData = Array.isArray(state.allLogsCompact);
     if (warnEl) warnEl.classList.toggle('hidden', hasCompactData);
 
-    const scopeEl = document.getElementById('personalScopeSelect');
     const sortEl = document.getElementById('personalSortSelect');
-    if (scopeEl) scopeEl.value = state.personalScope || 'regular';
     if (sortEl) sortEl.value = state.personalSort || 'site_desc';
 
     const { totalSessions, rows } = computePersonalStats();
     lastPersonalTotalSessions = totalSessions;
 
-    const scopeText = (state.personalScope || 'regular') === 'regular' ? '정규 교제' : '전체 모임';
     const badgeEl = document.getElementById('personalSessionCountBadge');
-    if (badgeEl) badgeEl.textContent = `${scopeText} ${totalSessions}회 기준`;
+    if (badgeEl) badgeEl.textContent = `기준 ${totalSessions}회`;
 
     const infoEl = document.getElementById('personalSessionInfo');
     if (infoEl) {
-        infoEl.textContent = `${getPeriodLabel(state.personalPeriod)} · 출석률 = (정시+지각) ÷ (${scopeText} ${totalSessions}회 − 공결)`;
+        infoEl.textContent = `${periodLabel} · 출석률 = (정시+지각) ÷ (정규 교제 ${totalSessions}회 − 공결)`;
     }
 
-    // 시상 후보 하이라이트는 활동 인원(비활성 포함 체크 시 전체) 기준 산출
     const awardPool = rows.filter((m) => state.personalShowInactive || (m.active && m.group_status === '활동'));
     const topSite = getAwardTop(awardPool, 'site');
     const topOnTime = getAwardTop(awardPool, 'on_time');
@@ -808,7 +895,6 @@ function renderPersonalStatsView() {
     `;
     }
 
-    // 필터링 & 정렬
     const filtered = rows.filter((m) => {
         if (!state.personalShowInactive && (!m.active || m.group_status !== '활동')) return false;
         if (state.personalGender !== '전체' && m.gender !== state.personalGender) return false;
@@ -871,17 +957,22 @@ function renderPersonalStatsView() {
     listEl.innerHTML = headerHtml + rowsHtml;
 }
 
+function getCurrentPeriodLabel() {
+    const options = getPeriodOptionsForUnit(state.personalPeriodUnit || 'year');
+    const found = options.find((o) => o.value === state.personalPeriodValue);
+    return found ? found.label : String(state.personalPeriodValue || '2027');
+}
+
 function copyPersonalStatsText() {
     if (!lastPersonalRows.length) {
         if (callbacks.onToast) callbacks.onToast('복사할 개인별 집계 데이터가 없습니다.');
         return;
     }
-    const periodLabel = getPeriodLabel(state.personalPeriod);
-    const scopeLabel = (state.personalScope || 'regular') === 'regular' ? '정규 교제' : '전체 모임';
+    const periodLabel = getCurrentPeriodLabel();
 
     const lines = [
         `[대학부 개인별 누적 출석·암송 집계 | ${periodLabel}]`,
-        `기준: ${scopeLabel} ${lastPersonalTotalSessions}회 (출석률 = 출석합 ÷ (기준 − 공결))`,
+        `기준: 정규 교제 ${lastPersonalTotalSessions}회 (출석률 = 출석합 ÷ (기준 − 공결))`,
         ''
     ];
 
@@ -923,10 +1014,9 @@ function exportPersonalStatsCsv() {
         csvRows.push(cols.join(','));
     });
 
-    // UTF-8 BOM 추가(엑셀 한글 깨짐 방지)
     const blob = new Blob(['\uFEFF' + csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
-    const periodSlug = (state.personalPeriod || 'all').replace(/[:]/g, '_');
+    const periodSlug = `${state.personalPeriodUnit || 'year'}_${state.personalPeriodValue || '2027'}`;
     link.download = `대학부_개인별누적집계_${periodSlug}.csv`;
     link.href = URL.createObjectURL(blob);
     link.click();

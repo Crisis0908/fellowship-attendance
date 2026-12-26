@@ -1,10 +1,13 @@
+/**
+ * 2027 대학부 교제 출석부 전역 상태 · 로컬 임시저장 관리 (v3.0.0)
+ */
 import {
     CONFIG,
     getDefaultFellowshipDateKst,
     getDefaultLateTimeForDate,
     getQuarter,
     nowKstStr
-} from './config.js?v=2.6.0';
+} from './config.js?v=3.0.0';
 
 const initialDate = getDefaultFellowshipDateKst();
 
@@ -37,6 +40,7 @@ export const state = {
     autoLate: true,
     lateTime: getDefaultLateTimeForDate(initialDate),
     trendRange: 8,
+    trendTab: 'all',             // v3.0: 'all' | 'brother' | 'sister' | 'mem'
     pngForceLight: true,
     reportSubTab: 'weekly',
     personalPeriodUnit: 'year',

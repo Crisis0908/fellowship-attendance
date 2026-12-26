@@ -1,6 +1,11 @@
+/**
+ * 2027 대학부 교제 출석부 공통 설정 · 날짜/요일 · 정렬 유틸리티 (v3.0.0)
+ */
 export const CONFIG = {
-    // 배포한 Apps Script 원본 /exec URL을 여기에 입력
+    // ★ 대학부 Apps Script 원본 /exec 주소를 아래 따옴표 안에 입력하세요.
     DEFAULT_GAS_URL: 'https://script.google.com/macros/s/AKfycbwdtvHgWNXFqaoalhCjLhTNJQrw6Gui4yUyXBHhMpEYLyVlPAJLHaZLh3Umy4WCMvnV/exec',
+    EXPECTED_SERVICE: 'fellowship-attendance-api',
+    REGIME_START_DATE: '2026-12-26',
     DEFAULT_LATE_TIME: '15:30',
     DEFAULT_LATE_TIME_SAT: '15:30', // 방학 토요일 교제 지각 기준
     DEFAULT_LATE_TIME_MON: '19:50', // 학기 월요일 교제 지각 기준
@@ -8,6 +13,8 @@ export const CONFIG = {
         GAS_URL: 'fa_gas_url_v2',
         CHECKER_NAME: 'fa_checker_name_v2',
         ADMIN_PIN: 'fa_admin_pin_session_v2',
+        ADMIN_PIN_LOCAL: 'fa_admin_pin_local_v2',
+        REMEMBER_PIN: 'fa_remember_pin_v2',
         DRAFT_PREFIX: 'fa_draft_v2_',
         THEME: 'fa_theme_v2'
     }
@@ -33,9 +40,33 @@ export function esc(str) {
         .replace(/'/g, '&#39;');
 }
 
+function getKstParts(dateObj = new Date()) {
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Seoul',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+    });
+    const parts = {};
+    fmt.formatToParts(dateObj).forEach((p) => {
+        if (p.type !== 'literal') parts[p.type] = p.value;
+    });
+    if (parts.hour === '24') parts.hour = '00';
+    return parts;
+}
+
+export function todayKstStr() {
+    const p = getKstParts();
+    return `${p.year}-${p.month}-${p.day}`;
+}
+
 export function nowKstStr() {
-    const d = new Date(Date.now() + 9 * 60 * 60 * 1000);
-    return d.toISOString().replace('T', ' ').slice(0, 19);
+    const p = getKstParts();
+    return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
 }
 
 // 방학 구간(토요일 교제): 1·2·7·8월 및 12월 21일 이후
@@ -50,7 +81,6 @@ export function getKoreanWeekday(dateStr) {
     return ['일', '월', '화', '수', '목', '금', '토'][day] || '';
 }
 
-// 선택한 날짜의 요일/시즌에 따라 자동지각 기준 시각 반환 (토=15:30, 월=19:50)
 export function getDefaultLateTimeForDate(dateStr) {
     const parts = String(dateStr || '').split('-').map(Number);
     if (parts.length !== 3 || parts.some(Number.isNaN)) {
@@ -64,10 +94,10 @@ export function getDefaultLateTimeForDate(dateStr) {
         : CONFIG.DEFAULT_LATE_TIME_MON;
 }
 
-// 앱 실행 시 기본 교제 날짜 자동 선택 (방학=토요일, 학기=월요일)
 export function getDefaultFellowshipDateKst() {
-    const kst = new Date(Date.now() + 9 * 60 * 60 * 1000);
-    const baseUtc = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate());
+    const today = todayKstStr();
+    const [y, m, d] = today.split('-').map(Number);
+    const baseUtc = Date.UTC(y, m - 1, d);
     const dayMs = 24 * 60 * 60 * 1000;
 
     // 어제가 교제 당일(방학 토요일 또는 학기 월요일)이면 어제 날짜 유지
@@ -78,7 +108,6 @@ export function getDefaultFellowshipDateKst() {
         return yest.toISOString().slice(0, 10);
     }
 
-    // 오늘부터 최대 7일 이내 해당 시즌 요일(방학=토, 학기=월) 탐색
     for (let offset = 0; offset <= 7; offset++) {
         const cand = new Date(baseUtc + offset * dayMs);
         const cVac = isVacationDate(cand.getUTCFullYear(), cand.getUTCMonth() + 1, cand.getUTCDate());
@@ -87,10 +116,9 @@ export function getDefaultFellowshipDateKst() {
             return cand.toISOString().slice(0, 10);
         }
     }
-    return new Date(baseUtc).toISOString().slice(0, 10);
+    return today;
 }
 
-// 구버전 참조 호환용 별칭
 export const getNearestSaturdayKst = getDefaultFellowshipDateKst;
 
 export function getQuarter(dateStr) {
@@ -101,11 +129,14 @@ export function getQuarter(dateStr) {
     return `${parts[0]}-Q${Math.ceil(Number(parts[1]) / 3)}`;
 }
 
+// KST 기준 시각으로 자동지각 판정 (브라우저 시간대 오차 방지)
 export function isAfterLateTime(lateTimeHHMM) {
-    if (!lateTimeHHMM || !lateTimeHHMM.includes(':')) return false;
-    const [hh, mm] = lateTimeHHMM.split(':').map(Number);
-    const now = new Date();
-    const curMinutes = now.getHours() * 60 + now.getMinutes();
+    const clean = String(lateTimeHHMM || CONFIG.DEFAULT_LATE_TIME).trim();
+    if (!clean.includes(':')) return false;
+    const [hh, mm] = clean.split(':').map(Number);
+    if (Number.isNaN(hh) || Number.isNaN(mm)) return false;
+    const p = getKstParts();
+    const curMinutes = Number(p.hour) * 60 + Number(p.minute);
     return curMinutes > hh * 60 + mm;
 }
 
@@ -128,11 +159,11 @@ function extractChoseong(text) {
 }
 
 export function matchesKoreanQuery(target, query) {
-    const q = String(query || '').trim().toLowerCase();
+    const q = String(query || '').trim().toLowerCase().replace(/\s+/g, '');
     if (!q) return true;
-    const t = String(target || '').toLowerCase();
+    const t = String(target || '').toLowerCase().replace(/\s+/g, '');
     if (t.includes(q)) return true;
-    return extractChoseong(target).includes(q);
+    return extractChoseong(t).includes(q);
 }
 
 function parseGradeRank(gradeStr) {
@@ -178,6 +209,10 @@ export function applyTheme(theme) {
     const btn = document.getElementById('btnToggleTheme');
     if (btn) {
         btn.textContent = normalized === 'dark' ? '라이트 모드' : '다크 모드';
+    }
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+        metaTheme.setAttribute('content', normalized === 'dark' ? '#080d1a' : '#0f172a');
     }
     return normalized;
 }

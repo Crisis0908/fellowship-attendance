@@ -1,9 +1,9 @@
 {
-    "id": "./",
-    "name": "대학부 교제 출석부",
+    "id": "fellowship-attendance-2027",
+    "name": "2027 대학부 교제 출석부",
     "short_name": "대학부 출석부",
-    "description": "대학부 교제(방학 토·학기 월) 출석체크 및 주간 보고서 자동화 웹앱",
-    "start_url": "./",
+    "description": "2027 대학부 교제(방학 토·학기 월) 출석체크 및 주간 보고서 자동화 웹앱",
+    "start_url": "./index.html",
     "scope": "./",
     "display": "standalone",
     "orientation": "portrait",

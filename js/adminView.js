@@ -1,6 +1,9 @@
-import { esc, matchesKoreanQuery, sortMembers } from './config.js?v=2.6.0';
-import { apiUpsertMember, apiUpsertReason } from './api.js?v=2.4.2';
-import { state } from './state.js?v=2.6.0';
+/**
+ * 2027 대학부 교제 출석부 TAB 3: 명단 · 사유 관리 (v3.0.0)
+ */
+import { esc, matchesKoreanQuery, sortMembers } from './config.js?v=3.0.0';
+import { apiUpsertMember, apiUpsertReason } from './api.js?v=3.0.0';
+import { state } from './state.js?v=3.0.0';
 
 let callbacks = {};
 
@@ -232,11 +235,19 @@ function openMemberModal(member, isGuestQuick) {
     const activeEl = document.getElementById('mfActive');
     if (activeEl) activeEl.checked = member ? Boolean(member.active) : true;
 
-    document.getElementById('memberModal')?.classList.remove('hidden');
+    const modal = document.getElementById('memberModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.setAttribute('aria-hidden', 'false');
+    }
 }
 
 function closeMemberModal() {
-    document.getElementById('memberModal')?.classList.add('hidden');
+    const modal = document.getElementById('memberModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+    }
 }
 
 function openEditReasonModal(reason) {
@@ -259,11 +270,19 @@ function openEditReasonModal(reason) {
     if (excusedEl) excusedEl.checked = reason ? Boolean(reason.excused_default) : false;
     if (activeEl) activeEl.checked = reason ? Boolean(reason.active) : true;
 
-    document.getElementById('editReasonModal')?.classList.remove('hidden');
+    const modal = document.getElementById('editReasonModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.setAttribute('aria-hidden', 'false');
+    }
 }
 
 function closeEditReasonModal() {
-    document.getElementById('editReasonModal')?.classList.add('hidden');
+    const modal = document.getElementById('editReasonModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+    }
 }
 
 async function saveMemberPayload(payload) {

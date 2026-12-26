@@ -1,3 +1,6 @@
+/**
+ * 2027 대학부 교제 출석부 TAB 1: 출석체크 · 일정 바 · 사유 모달 (v3.0.0)
+ */
 import {
     esc,
     getDefaultLateTimeForDate,
@@ -5,9 +8,9 @@ import {
     isAfterLateTime,
     matchesKoreanQuery,
     sortMembers
-} from './config.js?v=2.6.0';
-import { getCheckerName } from './api.js?v=2.4.2';
-import { getActiveReasons, getReasonById, setMemberLog, state } from './state.js?v=2.6.0';
+} from './config.js?v=3.0.0';
+import { getCheckerName } from './api.js?v=3.0.0';
+import { getActiveReasons, getReasonById, setMemberLog, state } from './state.js?v=3.0.0';
 
 let modalMemberId = null;
 let selectedReasonId = '';
@@ -174,9 +177,10 @@ export function initCheckView(handlers) {
     document.getElementById('reasonChipGrid')?.addEventListener('click', (e) => {
         const chip = e.target.closest('.reason-chip');
         if (!chip) return;
-        selectedReasonId = chip.dataset.reasonId;
+        const rid = chip.dataset.reasonId || '';
+        selectedReasonId = selectedReasonId === rid ? '' : rid;
         document.querySelectorAll('#reasonChipGrid .reason-chip').forEach((c) => {
-            c.classList.toggle('selected', c === chip);
+            c.classList.toggle('selected', c.dataset.reasonId === selectedReasonId);
         });
     });
 
@@ -193,7 +197,7 @@ export function initCheckView(handlers) {
 
     document.getElementById('btnApplyReason')?.addEventListener('click', () => {
         if (!modalMemberId) return;
-        const reasonObj = getReasonById(selectedReasonId);
+        const reasonObj = selectedReasonId ? getReasonById(selectedReasonId) : null;
         const detail = (document.getElementById('reasonDetailInput')?.value || '').trim();
         const currentStatus = state.logsMap[modalMemberId]?.attendance_status;
 
@@ -321,7 +325,7 @@ function renderLiveStats() {
             지각: '지각 인원만 보는 중',
             공결: '공결 인원만 보는 중',
             결석: '결석 인원만 보는 중',
-            암송: '말씀 암송 완료 인원만 보는 중',
+            암송: '암송 완료 인원만 보는 중',
             미체크: '아직 체크하지 않은 인원만 보는 중'
         };
         setTxt('activeFilterLabel', labelMap[state.filterStatus] || '');
@@ -469,10 +473,18 @@ function openReasonModal(memberId) {
     `).join('');
     }
 
-    document.getElementById('reasonModal')?.classList.remove('hidden');
+    const modal = document.getElementById('reasonModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.setAttribute('aria-hidden', 'false');
+    }
 }
 
 function closeReasonModal() {
     modalMemberId = null;
-    document.getElementById('reasonModal')?.classList.add('hidden');
+    const modal = document.getElementById('reasonModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+    }
 }

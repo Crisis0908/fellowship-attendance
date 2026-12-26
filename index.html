@@ -4,15 +4,16 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-    <title>대학부 교제 출석부</title>
-    <link rel="manifest" href="./manifest.json" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <title>2027 대학부 교제 출석부</title>
+    <link rel="manifest" href="./manifest.json?v=3.1.0" />
+    <link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon.png?v=3.0.0" />
+    <link rel="shortcut icon" href="./icons/favicon.ico?v=3.0.0" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <meta name="theme-color" content="#0f172a" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="stylesheet" href="./css/style.css?v=2.6.0" />
+    <link rel="stylesheet" href="./css/style.css?v=3.1.0" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 </head>
@@ -151,8 +152,9 @@
         <!-- ===================== TAB 2: 리포트·그래프 ===================== -->
         <section id="tab-report" class="tab-panel">
             <div class="subtab-bar" id="reportSubTabBar" role="tablist">
-                <button type="button" class="subtab-btn active" data-subtab="weekly">주간 보고서 · 그래프</button>
-                <button type="button" class="subtab-btn" data-subtab="personal">개인별 누적 · 시상</button>
+                <button type="button" class="subtab-btn active" data-subtab="weekly">주간 보고서</button>
+                <button type="button" class="subtab-btn" data-subtab="matrix">출결표</button>
+                <button type="button" class="subtab-btn" data-subtab="personal">개인 누적·시상</button>
             </div>
 
             <!-- 서브 패널 1: 주간 보고서 · 그래프 -->
@@ -190,7 +192,7 @@
                             <p id="reportSubtitle" class="muted"></p>
                         </div>
                         <div class="kpi-row">
-                            <div class="kpi-box"><span>현장 출석</span><strong id="kpiSite">-</strong></div>
+                            <div class="kpi-box"><span>출석</span><strong id="kpiSite">-</strong></div>
                             <div class="kpi-box"><span>공결</span><strong id="kpiExcused">-</strong></div>
                             <div class="kpi-box"><span>출석률</span><strong id="kpiAttRate">-</strong></div>
                             <div class="kpi-box"><span>암송</span><strong id="kpiMem">-</strong></div>
@@ -209,6 +211,24 @@
                         <div class="card chart-card chart-wide">
                             <h3>3. 주간 출석(형제·자매 누적) 및 암송 추이</h3>
                             <div class="chart-wrap chart-wrap-tall"><canvas id="chartWeeklyTrend"></canvas></div>
+                            <div class="trend-tab-bar" id="trendTabBar" role="tablist" aria-label="주간 추이 항목 선택">
+                                <button type="button" class="trend-tab-btn active" data-trend-tab="all" role="tab"
+                                    aria-selected="true">
+                                    <span class="trend-dot dot-all"></span><span>전체</span>
+                                </button>
+                                <button type="button" class="trend-tab-btn" data-trend-tab="brother" role="tab"
+                                    aria-selected="false">
+                                    <span class="trend-dot dot-brother"></span><span>형제 출석</span>
+                                </button>
+                                <button type="button" class="trend-tab-btn" data-trend-tab="sister" role="tab"
+                                    aria-selected="false">
+                                    <span class="trend-dot dot-sister"></span><span>자매 출석</span>
+                                </button>
+                                <button type="button" class="trend-tab-btn" data-trend-tab="mem" role="tab"
+                                    aria-selected="false">
+                                    <span class="trend-dot dot-mem"></span><span>암송</span>
+                                </button>
+                            </div>
                         </div>
                         <div class="card chart-card chart-wide">
                             <h3>4. 당일 결석·공결 사유 분포</h3>
@@ -228,10 +248,75 @@
                 </div>
             </div>
 
+            <!-- 서브 패널 2: 출결표 (날짜 × 지체 매트릭스 · v3.1) -->
+            <div id="reportPanelMatrix" class="hidden">
+                <div class="card report-controls">
+                    <div class="report-controls-left">
+                        <div class="segmented" id="matrixMetricGroup" role="group" aria-label="출결표 항목 선택">
+                            <button type="button" class="seg-btn active" data-metric="attendance">출석</button>
+                            <button type="button" class="seg-btn" data-metric="memorization">암송</button>
+                        </div>
+                        <label class="field-inline">
+                            <span>구간</span>
+                            <select id="matrixRangeSelect" aria-label="출결표 조회 구간"></select>
+                        </label>
+                        <label class="field-inline">
+                            <span>정렬</span>
+                            <select id="matrixSortSelect" aria-label="출결표 정렬 기준">
+                                <option value="grade_desc" selected>학년 4→1</option>
+                                <option value="grade_asc">학년 1→4</option>
+                                <option value="name_asc">가나다 순</option>
+                                <option value="streak_desc">연속 결석 많은 순</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="report-controls-right">
+                        <button id="btnExportMatrixCsv" class="btn btn-success btn-sm" type="button">출결표 CSV 저장</button>
+                    </div>
+                </div>
+
+                <div id="matrixStreakBanner" class="card streak-alert-banner hidden"></div>
+
+                <div class="card">
+                    <div class="section-head">
+                        <div>
+                            <h3>날짜별 전체 출결표</h3>
+                            <p class="muted">이름이나 날짜 칸을 누르면 해당 지체의 개인 출결 타임라인(사유·암송 포함)이 바로 열립니다.</p>
+                        </div>
+                        <span id="matrixPeriodBadge" class="badge badge-muted">0회 표시</span>
+                    </div>
+
+                    <div class="toolbar">
+                        <div class="segmented" id="matrixGenderFilter">
+                            <button type="button" class="seg-btn active" data-gender="전체">전체</button>
+                            <button type="button" class="seg-btn" data-gender="형제">형제</button>
+                            <button type="button" class="seg-btn" data-gender="자매">자매</button>
+                        </div>
+                        <input id="matrixSearchInput" class="search-input" type="search"
+                            placeholder="이름 또는 초성 검색 (예: ㄱㅅㅈ)" />
+                        <label class="toggle-label compact">
+                            <input id="matrixShowInactiveToggle" type="checkbox" />
+                            <span>비활성·군대·게스트 포함</span>
+                        </label>
+                    </div>
+
+                    <div class="matrix-legend-strip">
+                        <span class="mleg"><i class="mleg-dot is-ontime"></i>정시</span>
+                        <span class="mleg"><i class="mleg-dot is-late"></i>지각</span>
+                        <span class="mleg"><i class="mleg-dot is-excused"></i>공결</span>
+                        <span class="mleg"><i class="mleg-dot is-absent"></i>결석</span>
+                        <span class="mleg"><i class="mleg-dot is-mem"></i>암송 O</span>
+                        <span class="mleg"><i class="mleg-dot is-break"></i>휴회·비정규</span>
+                    </div>
+
+                    <div id="matrixTableWrap" class="matrix-wrap"></div>
+                </div>
+            </div>
+
             <!-- 서브 패널 2: 개인별 누적 · 연말 시상 집계 -->
             <div id="reportPanelPersonal" class="hidden">
                 <div id="personalBackendWarn" class="card reset-warning-box hidden">
-                    <strong>백엔드 업데이트 필요:</strong> 개인별 누적 집계를 불러오려면 Apps Script의 <code>Code.gs</code>를 v2.6으로 교체한 뒤
+                    <strong>백엔드 업데이트 필요:</strong> 개인별 누적 집계를 불러오려면 Apps Script의 <code>Code.gs</code>를 v3.0으로 교체한 뒤
                     <strong>배포 관리 → 새 버전 → 배포</strong>를 진행해 주세요.
                 </div>
 
@@ -252,9 +337,9 @@
                         <label class="field-inline">
                             <span>정렬</span>
                             <select id="personalSortSelect">
-                                <option value="site_desc" selected>현장 출석 많은 순</option>
+                                <option value="site_desc" selected>출석 많은 순</option>
                                 <option value="ontime_desc">정시 출석 많은 순</option>
-                                <option value="mem_desc">말씀 암송 많은 순</option>
+                                <option value="mem_desc">암송 많은 순</option>
                                 <option value="rate_desc">출석률 높은 순</option>
                                 <option value="excused_desc">공결 많은 순</option>
                                 <option value="late_desc">지각 많은 순</option>
@@ -381,23 +466,22 @@
         </section>
     </main>
 
-    <!-- ===================== 모달 1: 연결 설정 및 PIN 인증 ===================== -->
-    <div id="authModal" class="modal-backdrop hidden">
+    <!-- ===================== 모달 1: 간소화 임원 인증 (고급 서버 설정 접이식) ===================== -->
+    <div id="authModal" class="modal-backdrop hidden" aria-hidden="true">
         <div class="modal-card">
             <div class="section-head">
-                <h2>출석부 서버 연결 · 임원 인증</h2>
+                <h2>대학부 임원 인증</h2>
                 <button id="btnCloseAuthModal" class="btn btn-ghost btn-sm" type="button">닫기</button>
             </div>
-            <p class="muted">Apps Script 배포 관리의 원본 <code>/exec</code> URL과 관리자 PIN을 입력하세요. 인증에 성공하면 창이 자동으로 닫힙니다.</p>
+            <p class="muted">관리자 PIN을 입력하고 본인 직책·이름을 선택하세요. 인증에 성공하면 창이 자동으로 닫힙니다.</p>
             <form id="authForm" class="stack">
                 <label class="field">
-                    <span>Apps Script 웹 앱 URL (/exec)</span>
-                    <input id="inputGasUrl" type="url" required
-                        placeholder="https://script.google.com/macros/s/.../exec" />
-                </label>
-                <label class="field">
                     <span>관리자 PIN</span>
-                    <input id="inputAdminPin" type="password" inputmode="numeric" required placeholder="설정한 PIN 입력" />
+                    <div class="password-row">
+                        <input id="inputAdminPin" type="password" inputmode="numeric" autocomplete="off" required
+                            placeholder="설정한 PIN 입력" />
+                        <button id="btnTogglePinVis" class="btn btn-outline btn-sm" type="button">보기</button>
+                    </div>
                 </label>
                 <div class="section-head" style="margin-bottom:0; align-items:center;">
                     <label class="toggle-label">
@@ -424,16 +508,32 @@
                     <span>담당자 이름 직접 입력</span>
                     <input id="inputCheckerCustom" type="text" placeholder="예: 대리체크 홍길동" />
                 </label>
+
+                <!-- 일반 임원 오조작 방지를 위한 접이식 고급 서버 설정 -->
+                <details id="advancedServerDetails" class="advanced-details">
+                    <summary>고급 서버 설정 (최초 세팅·관리자용)</summary>
+                    <div class="stack" style="margin-top:10px;">
+                        <label class="field">
+                            <span>Apps Script 웹 앱 URL (/exec)</span>
+                            <input id="inputGasUrl" type="url"
+                                placeholder="https://script.google.com/macros/s/.../exec" />
+                        </label>
+                        <div style="display:flex; justify-content:flex-end;">
+                            <button id="btnTestPing" class="btn btn-outline btn-sm" type="button">서버 연결 테스트</button>
+                        </div>
+                    </div>
+                </details>
+
                 <div class="modal-actions">
-                    <button id="btnTestPing" class="btn btn-outline" type="button">연결 테스트</button>
-                    <button id="btnAuthSubmit" class="btn btn-primary" type="submit">접속 및 불러오기</button>
+                    <button id="btnAuthSubmit" class="btn btn-primary" type="submit" style="width:100%;">접속 및
+                        불러오기</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- ===================== 모달 2: 주간 마감 확인 ===================== -->
-    <div id="finalizeModal" class="modal-backdrop hidden">
+    <div id="finalizeModal" class="modal-backdrop hidden" aria-hidden="true">
         <div class="modal-card">
             <div class="section-head">
                 <h2>이번 주 대학부 교제 마감</h2>
@@ -454,7 +554,7 @@
     </div>
 
     <!-- ===================== 모달 3: 선택한 날짜 기록 초기화 확인 ===================== -->
-    <div id="resetModal" class="modal-backdrop hidden">
+    <div id="resetModal" class="modal-backdrop hidden" aria-hidden="true">
         <div class="modal-card">
             <div class="section-head">
                 <h2>선택한 날짜 기록 초기화</h2>
@@ -477,7 +577,7 @@
     </div>
 
     <!-- ===================== 모달 4: 사유 및 세부 메모 선택 ===================== -->
-    <div id="reasonModal" class="modal-backdrop hidden">
+    <div id="reasonModal" class="modal-backdrop hidden" aria-hidden="true">
         <div class="modal-card">
             <div class="section-head">
                 <h2 id="reasonModalTitle">사유 선택</h2>
@@ -497,7 +597,7 @@
     </div>
 
     <!-- ===================== 모달 5: 명단 추가/수정 (게스트 겸용) ===================== -->
-    <div id="memberModal" class="modal-backdrop hidden">
+    <div id="memberModal" class="modal-backdrop hidden" aria-hidden="true">
         <div class="modal-card">
             <div class="section-head">
                 <h2 id="memberModalTitle">인원 추가</h2>
@@ -553,7 +653,7 @@
     </div>
 
     <!-- ===================== 모달 6: 사유 추가/수정 ===================== -->
-    <div id="editReasonModal" class="modal-backdrop hidden">
+    <div id="editReasonModal" class="modal-backdrop hidden" aria-hidden="true">
         <div class="modal-card">
             <div class="section-head">
                 <h2 id="editReasonModalTitle">사유 추가</h2>
@@ -595,13 +695,45 @@
         </div>
     </div>
 
+    <!-- ===================== 모달 7: 1탭 개인 출결 타임라인 (v3.1) ===================== -->
+    <div id="memberHistoryModal" class="modal-backdrop hidden" aria-hidden="true">
+        <div class="modal-card history-modal-card">
+            <div class="section-head">
+                <div class="history-title-wrap">
+                    <h2 id="historyModalTitle">개인 출결 타임라인</h2>
+                    <span id="historyStreakBadge" class="badge badge-streak hidden"></span>
+                </div>
+                <button id="btnCloseHistoryModal" class="btn btn-ghost btn-sm" type="button">닫기</button>
+            </div>
+
+            <p id="historyModalSubtitle" class="muted" style="margin-top:-6px; margin-bottom:10px;"></p>
+
+            <div id="historySummaryGrid" class="history-summary-grid"></div>
+
+            <div class="segmented history-filter-bar" id="historyFilterGroup" role="group" aria-label="타임라인 필터">
+                <button type="button" class="seg-btn active" data-hfilter="all">전체</button>
+                <button type="button" class="seg-btn" data-hfilter="present">출석·지각</button>
+                <button type="button" class="seg-btn" data-hfilter="excused">공결</button>
+                <button type="button" class="seg-btn" data-hfilter="absent">결석</button>
+                <button type="button" class="seg-btn" data-hfilter="mem">암송</button>
+            </div>
+
+            <div id="historyTimelineList" class="history-timeline-list"></div>
+
+            <div class="modal-actions">
+                <button id="btnCopyMemberHistory" class="btn btn-primary btn-sm" type="button">이력 복사</button>
+                <button id="btnCloseHistoryModalFooter" class="btn btn-outline btn-sm" type="button">닫기</button>
+            </div>
+        </div>
+    </div>
+
     <div id="loadingOverlay" class="loading-overlay hidden">
         <div class="spinner"></div>
         <span id="loadingText">구글 시트 동기화 중...</span>
     </div>
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./js/app.js?v=2.6.0"></script>
+    <script type="module" src="./js/app.js?v=3.1.0"></script>
 </body>
 
 </html>

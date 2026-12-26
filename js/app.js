@@ -1,4 +1,7 @@
-import { OFFICER_OPTIONS, esc, getKoreanWeekday, initTheme, toggleTheme } from './config.js?v=2.6.0';
+/**
+ * 2027 대학부 교제 출석부 메인 진입점 · 인증 · 마감/초기화 · 이탈 방지 (v3.0.0)
+ */
+import { OFFICER_OPTIONS, esc, getKoreanWeekday, initTheme, toggleTheme } from './config.js?v=3.0.0';
 import {
     apiBootstrap,
     apiFinalizeSession,
@@ -14,11 +17,11 @@ import {
     setCheckerName,
     setGasUrl,
     setPin
-} from './api.js?v=2.4.2';
-import { applyBootstrapData, getDirtyRecords, markSynced, state } from './state.js?v=2.6.0';
-import { getLiveRegularStats, initCheckView, renderCheckView } from './checkView.js?v=2.6.0';
-import { initReportView, renderReportView } from './reportView.js?v=2.6.0';
-import { initAdminView, openGuestModal, renderAdminView } from './adminView.js?v=2.6.0';
+} from './api.js?v=3.0.0';
+import { applyBootstrapData, getDirtyRecords, markSynced, state } from './state.js?v=3.0.0';
+import { getLiveRegularStats, initCheckView, renderCheckView } from './checkView.js?v=3.0.0';
+import { initReportView, renderReportView } from './reportView.js?v=3.1.0';
+import { initAdminView, openGuestModal, renderAdminView } from './adminView.js?v=3.0.0';
 
 let toastTimer = null;
 let isConnected = false;
@@ -30,7 +33,7 @@ function showToast(msg) {
     el.textContent = msg;
     el.classList.remove('hidden');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
 }
 
 function setLoading(isLoading, text = '구글 시트 동기화 중...') {
@@ -66,9 +69,10 @@ function renderAll() {
     renderAdminView();
 }
 
-function ensureV26StateFields(data) {
+function ensureV30StateFields(data) {
     state.apiVersion = data.api_version || '';
     state.allLogsCompact = Array.isArray(data.all_logs_compact) ? data.all_logs_compact : null;
+    if (!state.trendTab) state.trendTab = 'all';
     if (!state.reportSubTab) state.reportSubTab = 'weekly';
     if (!state.personalPeriodUnit) state.personalPeriodUnit = 'year';
     if (!state.personalPeriodValue) state.personalPeriodValue = '2027';
@@ -105,10 +109,12 @@ async function loadDateData(targetDate, opts = {}) {
 
     try {
         const restored = applyBootstrapData(data);
-        ensureV26StateFields(data);
+        ensureV30StateFields(data);
         renderAll();
         if (restored > 0) {
             showToast(`미저장 로컬 기록 ${restored}명을 복원했습니다. [변경분 저장]을 눌러주세요.`);
+        } else if (opts.showWelcome) {
+            showToast(`${getCheckerName()}님 환영합니다!`);
         }
     } catch (renderErr) {
         console.error('renderAll error:', renderErr);
@@ -139,11 +145,12 @@ async function syncAttendance() {
             });
             markSynced();
         } else {
-            await apiSaveSession({ ...state.session, ...sessionMeta, session_id: state.date });
+            // finalized_at 미전달 -> 서버(Code.gs v3.0)가 기존 마감 시각 보존
+            await apiSaveSession({ session_id: state.date, ...sessionMeta });
         }
         const fresh = await apiBootstrap(state.date);
         applyBootstrapData(fresh);
-        ensureV26StateFields(fresh);
+        ensureV30StateFields(fresh);
         renderAll();
         showToast(records.length > 0 ? `${records.length}명 출석 기록이 시트에 저장되었습니다.` : '일정 정보가 저장되었습니다.');
     } catch (err) {
@@ -180,11 +187,19 @@ function openFinalizeModal() {
         autoCheck.disabled = isBreak;
     }
 
-    document.getElementById('finalizeModal')?.classList.remove('hidden');
+    const modal = document.getElementById('finalizeModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.setAttribute('aria-hidden', 'false');
+    }
 }
 
 function closeFinalizeModal() {
-    document.getElementById('finalizeModal')?.classList.add('hidden');
+    const modal = document.getElementById('finalizeModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+    }
 }
 
 async function finalizeCurrentSession() {
@@ -220,7 +235,7 @@ async function finalizeCurrentSession() {
 
         const fresh = await apiBootstrap(state.date);
         applyBootstrapData(fresh);
-        ensureV26StateFields(fresh);
+        ensureV30StateFields(fresh);
         state.reportSubTab = 'weekly';
         renderAll();
         switchTab('report');
@@ -258,11 +273,19 @@ function openResetModal() {
     const confirmBtn = document.getElementById('btnConfirmReset');
     if (confirmBtn) confirmBtn.disabled = true;
 
-    document.getElementById('resetModal')?.classList.remove('hidden');
+    const modal = document.getElementById('resetModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.setAttribute('aria-hidden', 'false');
+    }
 }
 
 function closeResetModal() {
-    document.getElementById('resetModal')?.classList.add('hidden');
+    const modal = document.getElementById('resetModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.setAttribute('aria-hidden', 'true');
+    }
 }
 
 async function executeResetSession() {
@@ -277,7 +300,7 @@ async function executeResetSession() {
 
         const fresh = await apiBootstrap(targetDate);
         applyBootstrapData(fresh);
-        ensureV26StateFields(fresh);
+        ensureV30StateFields(fresh);
         renderAll();
         showToast(
             `${targetDate} 초기화 완료 (로그 ${res.deleted_logs}건 · 보고서 ${res.deleted_summaries}건 삭제)`
@@ -299,11 +322,20 @@ function toggleCheckerCustomField(isCustom) {
 function openAuthModal() {
     const urlInput = document.getElementById('inputGasUrl');
     const pinInput = document.getElementById('inputAdminPin');
+    const pinVisBtn = document.getElementById('btnTogglePinVis');
     const rememberChk = document.getElementById('chkRememberPin');
+    const advDetails = document.getElementById('advancedServerDetails');
 
-    if (urlInput) urlInput.value = getGasUrl();
-    if (pinInput) pinInput.value = getPin();
+    const currentUrl = getGasUrl();
+    if (urlInput) urlInput.value = currentUrl;
+    if (pinInput) {
+        pinInput.value = getPin();
+        pinInput.type = 'password';
+    }
+    if (pinVisBtn) pinVisBtn.textContent = '보기';
     if (rememberChk) rememberChk.checked = getRememberPin();
+    // URL이 이미 내장/저장되어 있으면 고급 설정을 접어 임원 오조작 방지
+    if (advDetails) advDetails.open = !currentUrl;
 
     const savedChecker = getCheckerName();
     const selectEl = document.getElementById('selectCheckerName');
@@ -349,6 +381,14 @@ function closeAuthModal() {
 function initApp() {
     initTheme();
 
+    // 미저장 변경사항이 있을 때 브라우저 닫기·새로고침 경고
+    window.addEventListener('beforeunload', (e) => {
+        if (state.dirtyIds.size > 0) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+
     document.getElementById('btnToggleTheme')?.addEventListener('click', () => {
         const next = toggleTheme();
         if (state.report) renderReportView();
@@ -362,6 +402,15 @@ function initApp() {
 
     document.getElementById('btnOpenSettings')?.addEventListener('click', openAuthModal);
     document.getElementById('btnRefresh')?.addEventListener('click', () => loadDateData(state.date));
+
+    document.getElementById('btnTogglePinVis')?.addEventListener('click', () => {
+        const pinInput = document.getElementById('inputAdminPin');
+        const btn = document.getElementById('btnTogglePinVis');
+        if (!pinInput || !btn) return;
+        const nextType = pinInput.type === 'password' ? 'text' : 'password';
+        pinInput.type = nextType;
+        btn.textContent = nextType === 'text' ? '숨김' : '보기';
+    });
 
     document.getElementById('selectCheckerName')?.addEventListener('change', (e) => {
         toggleCheckerCustomField(e.target.value === '__custom__');
@@ -396,13 +445,22 @@ function initApp() {
     document.getElementById('authForm')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (isAuthSubmitting) return;
-        isAuthSubmitting = true;
 
+        const urlInput = document.getElementById('inputGasUrl');
+        const advDetails = document.getElementById('advancedServerDetails');
+        const urlVal = (urlInput?.value || getGasUrl() || '').trim();
+        if (!urlVal) {
+            if (advDetails) advDetails.open = true;
+            urlInput?.focus();
+            showToast('Apps Script 웹 앱 URL(/exec)을 입력해 주세요.');
+            return;
+        }
+
+        isAuthSubmitting = true;
         const submitBtn = document.getElementById('btnAuthSubmit');
         if (submitBtn) submitBtn.disabled = true;
 
         try {
-            const urlVal = document.getElementById('inputGasUrl')?.value || '';
             const pinVal = (document.getElementById('inputAdminPin')?.value || '').trim();
             const rememberVal = document.getElementById('chkRememberPin')?.checked ?? true;
 
@@ -432,8 +490,8 @@ function initApp() {
                 closeAuthModal();
                 showToast(
                     rememberVal
-                        ? `${checkerName} 연결 완료 (이 기기에 PIN 유지됨)`
-                        : `${checkerName} 연결 완료 (현재 세션만 유지)`
+                        ? `${checkerName}님 환영합니다! (이 기기에 PIN 유지됨)`
+                        : `${checkerName}님 환영합니다! (현재 세션만 유지)`
                 );
             } else {
                 const pinInput = document.getElementById('inputAdminPin');
@@ -487,7 +545,7 @@ function initApp() {
     });
 
     if (getGasUrl() && getPin()) {
-        loadDateData(state.date);
+        loadDateData(state.date, { showWelcome: true });
     } else {
         openAuthModal();
     }
